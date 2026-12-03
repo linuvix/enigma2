@@ -132,7 +132,7 @@ class Harddisk:
 			return ""
 		if cap < 1000:
 			return _("%d MB") % cap
-		return _("%.2f GB") % (cap // 1000.0)
+		return _("%.2f GB") % (cap / 1000.0)
 
 	def model(self):
 		try:
@@ -243,15 +243,15 @@ class Harddisk:
 		return 1
 
 	def killPartitionTable(self):
-		zero = 512 * '\0'
-		h = open(self.dev_path, 'w')
+		zero = b'\0' * 512
+		h = open(self.dev_path, 'wb')
 		# delete first 9 sectors, which will likely kill the first partition too
 		for i in range(9):
 			h.write(zero)
 		h.close()
 
 	def killPartition(self, n):
-		zero = 512 * '\0'
+		zero = b'\0' * 512
 		part = self.partitionPath(n)
 		h = open(part, 'wb')
 		for i in range(3):

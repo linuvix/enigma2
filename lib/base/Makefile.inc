@@ -13,6 +13,7 @@ base_libenigma_base_a_SOURCES = \
 	base/elock.cpp \
 	base/encoding.cpp \
 	base/estring.cpp \
+	base/esimpleconfig.cpp \
 	base/freesatv2.cpp \
 	base/huffman.cpp \
 	base/init.cpp \
@@ -43,6 +44,7 @@ baseinclude_HEADERS = \
 	base/encoding.h \
 	base/eptrlist.h \
 	base/estring.h \
+	base/esimpleconfig.h \
 	base/freesatv2.h \
 	base/huffman.h \
 	base/i18n.h \

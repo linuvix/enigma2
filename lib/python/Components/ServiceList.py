@@ -184,7 +184,7 @@ class ServiceList(GUIComponent):
 
 		def colorServiceNextDescriptionSelectedFallback(value):
 			self.l.setColor(eListboxServiceContent.eventNextForegroundSelectedFallback, parseColor(value))
-			
+
 		def colorServiceRemainingDescriptionFallback(value):
 			self.l.setColor(eListboxServiceContent.eventRemainingForegroundFallback, parseColor(value))
 
