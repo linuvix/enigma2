@@ -4,7 +4,7 @@
 #include <lib/gui/ewidgetdesktop.h>
 
 ePixmap::ePixmap(eWidget *parent)
-        :eWidget(parent), m_alphatest(false), m_scale(false), m_have_border_color(false), m_border_width(0)
+        :eWidget(parent), m_alphatest(false), m_scale(gPainter::BT_SCALE | gPainter::BT_KEEP_ASPECT_RATIO | gPainter::BT_HALIGN_CENTER | gPainter::BT_VALIGN_CENTER), m_have_border_color(false), m_border_width(0)
 {
 }
 
@@ -55,7 +55,7 @@ void ePixmap::setPixmap(ePtr<gPixmap> &pixmap)
 
 void ePixmap::setPixmapFromFile(const char *filename)
 {
-	loadImage(m_pixmap, filename, m_scale, m_scale ? size().width() : 0, m_scale ? size().height() : 0);
+	loadImage(m_pixmap, filename, 0, m_scale ? size().width() : 0, m_scale ? size().height() : 0, -1, 0, (m_scale & gPainter::BT_KEEP_ASPECT_RATIO) != 0, (m_scale & gPainter::BT_HALIGN_CENTER) ? 4 : ((m_scale & gPainter::BT_HALIGN_RIGHT) ? 2 : 0));
 
 	if (!m_pixmap)
 	{
