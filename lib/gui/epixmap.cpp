@@ -4,7 +4,7 @@
 #include <lib/gui/ewidgetdesktop.h>
 
 ePixmap::ePixmap(eWidget *parent)
-        :eWidget(parent), m_alphatest(false), m_scale(false), m_have_border_color(false), m_border_width(0)
+        :eWidget(parent), m_alphatest(false), m_scale(gPainter::BT_SCALE | gPainter::BT_KEEP_ASPECT_RATIO), m_have_border_color(false), m_border_width(0)
 {
 }
 
