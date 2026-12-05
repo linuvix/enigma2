@@ -360,6 +360,30 @@ class Network:
 		if oldnameserver in self.nameservers:
 			self.nameservers[self.nameservers.index(oldnameserver)] = newnameserver
 
+	def _runNetworkBatch(self, console, commands, callback, extra_args=None, critical_commands=()):
+		"""Run network commands sequentially and report critical command failures."""
+		pending = list(commands)
+		critical_commands = set(critical_commands)
+		result = [True]
+
+		def runNext():
+			if not pending:
+				callback(result[0], extra_args)
+				return
+			cmd = pending.pop(0)
+			command = cmd[0] if isinstance(cmd, (list, tuple)) else cmd.split(None, 1)[0]
+			console.ePopen(cmd, commandFinished, [command])
+
+		def commandFinished(_data, retval, args):
+			command = args[0]
+			if retval != 0:
+				print("[Network] command failed (status %s): %s" % (retval, command))
+				if command in critical_commands:
+					result[0] = False
+			runNext()
+
+		runNext()
+
 	def resetNetworkConfig(self, mode='lan', callback=None):
 		self.commands = []
 		self.commands.append("/etc/init.d/avahi-daemon stop")
@@ -446,12 +470,12 @@ class Network:
 		self.commands.append("rm /var/run/udhcpc*")
 		self.commands.append("/etc/init.d/networking start")
 		self.commands.append("/etc/init.d/avahi-daemon start")
-		self.restartConsole.eBatch(self.commands, self.restartNetworkFinished, callback, debug=True)
+		self._runNetworkBatch(self.restartConsole, self.commands, self.restartNetworkFinished, callback, ("/sbin/ifdown", "/sbin/ip", "/etc/init.d/networking"))
 
-	def restartNetworkFinished(self, extra_args):
-		(callback) = extra_args
+	def restartNetworkFinished(self, success, extra_args):
+		callback = extra_args
 		if callback is not None:
-			callback(True)
+			callback(success)
 
 	def getLinkState(self, iface, callback):
 		self.linkConsole.ePopen((self.ethtool_bin, self.ethtool_bin, iface), self.getLinkStateFinished, callback)
@@ -526,13 +550,12 @@ class Network:
 					callback(True)
 				return
 			buildCommands(ifaces)
-		self.deactivateInterfaceConsole.eBatch(commands, self.deactivateInterfaceFinished, (ifaces, callback), debug=True)
+		self._runNetworkBatch(self.deactivateInterfaceConsole, commands, self.deactivateInterfaceFinished, (ifaces, callback), ("/sbin/ifdown", "/sbin/ip"))
 
-	def deactivateInterfaceFinished(self, extra_args):
+	def deactivateInterfaceFinished(self, success, extra_args):
 		(ifaces, callback) = extra_args
-		if not self.deactivateInterfaceConsole.appContainers:
-			if callback is not None:
-				callback(True)
+		if callback is not None:
+			callback(success)
 
 	def activateInterface(self, iface, callback=None):
 		if self.config_ready:
@@ -544,13 +567,12 @@ class Network:
 			return
 		commands = []
 		commands.append(("/sbin/ifup", "/sbin/ifup", iface))
-		self.activateInterfaceConsole.eBatch(commands, self.activateInterfaceFinished, callback, debug=True)
+		self._runNetworkBatch(self.activateInterfaceConsole, commands, self.activateInterfaceFinished, callback, ("/sbin/ifup",))
 
-	def activateInterfaceFinished(self, extra_args):
+	def activateInterfaceFinished(self, success, extra_args):
 		callback = extra_args
-		if not self.activateInterfaceConsole.appContainers:
-			if callback is not None:
-				callback(True)
+		if callback is not None:
+			callback(success)
 
 	def sysfsPath(self, iface):
 		return '/sys/class/net/' + iface
