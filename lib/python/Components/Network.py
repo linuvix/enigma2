@@ -372,13 +372,14 @@ class Network:
 				return
 			cmd = pending.pop(0)
 			command = cmd[0] if isinstance(cmd, (list, tuple)) else cmd.split(None, 1)[0]
-			console.ePopen(cmd, commandFinished, [command])
+			command_args = tuple(cmd[1:]) if isinstance(cmd, (list, tuple)) else ()
+			console.ePopen(cmd, commandFinished, [command, command_args])
 
 		def commandFinished(_data, retval, args):
-			command = args[0]
+			command, command_args = args
 			if retval != 0:
 				print("[Network] command failed (status %s): %s" % (retval, command))
-				if command in critical_commands:
+				if command in critical_commands or command_args in critical_commands:
 					result[0] = False
 			runNext()
 
@@ -393,10 +394,20 @@ class Network:
 		self.commands.append("/etc/init.d/networking stop")
 		self.commands.append("killall -9 udhcpc")
 		self.commands.append("rm /var/run/udhcpc*")
-		self.resetNetworkConsole.eBatch(self.commands, self.resetNetworkFinishedCB, [mode, callback], debug=True)
+		self._runNetworkBatch(
+			self.resetNetworkConsole,
+			self.commands,
+			self.resetNetworkFinishedCB,
+			(mode, callback),
+			("/sbin/ip", "/etc/init.d/networking")
+		)
 
-	def resetNetworkFinishedCB(self, extra_args):
+	def resetNetworkFinishedCB(self, success, extra_args):
 		(mode, callback) = extra_args
+		if not success:
+			if callback is not None:
+				callback(False, mode)
+			return
 		if not self.resetNetworkConsole.appContainers:
 			self.writeDefaultNetworkConfig(mode, callback)
 
@@ -431,13 +442,24 @@ class Network:
 			self.commands.append(("/sbin/ifconfig", "/sbin/ifconfig", "wlan0", "down"))
 			self.commands.append(("/sbin/ifconfig", "/sbin/ifconfig", "ath0", "down"))
 		self.commands.append("/etc/init.d/avahi-daemon start")
-		self.resetNetworkConsole.eBatch(self.commands, self.resetNetworkFinished, [mode, callback], debug=True)
+		critical_commands = {
+			"lan": (("/sbin/ifconfig", "eth0", "up"),),
+			"wlan": (("/sbin/ifconfig", "wlan0", "up"),),
+			"wlan-mpci": (("/sbin/ifconfig", "ath0", "up"),)
+		}.get(mode, ())
+		self._runNetworkBatch(
+			self.resetNetworkConsole,
+			self.commands,
+			self.resetNetworkFinished,
+			(mode, callback),
+			critical_commands
+		)
 
-	def resetNetworkFinished(self, extra_args):
+	def resetNetworkFinished(self, success, extra_args):
 		(mode, callback) = extra_args
 		if not self.resetNetworkConsole.appContainers:
 			if callback is not None:
-				callback(True, mode)
+				callback(success, mode)
 
 	def checkNetworkState(self, statecallback):
 		self.NetworkState = 0
