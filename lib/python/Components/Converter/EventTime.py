@@ -5,86 +5,100 @@ from Components.Element import cached, ElementError
 
 
 class EventTime(Poll, Converter):
-	STARTTIME = 0
-	ENDTIME = 1
-	REMAINING = 2
-	PROGRESS = 3
-	DURATION = 4
+    STARTTIME = 0
+    ENDTIME = 1
+    REMAINING = 2
+    PROGRESS = 3
+    DURATION = 4
+    TIMES = 5
 
-	def __init__(self, type):
-		Converter.__init__(self, type)
-		Poll.__init__(self)
-		if type == "EndTime":
-			self.type = self.ENDTIME
-		elif type == "Remaining":
-			self.type = self.REMAINING
-			self.poll_interval = 60 * 1000
-			self.poll_enabled = True
-		elif type == "StartTime":
-			self.type = self.STARTTIME
-		elif type == "Duration":
-			self.type = self.DURATION
-		elif type == "Progress":
-			self.type = self.PROGRESS
-			self.poll_interval = 30 * 1000
-			self.poll_enabled = True
-		else:
-			raise ElementError("'%s' is not <StartTime|EndTime|Remaining|Duration|Progress> for EventTime converter" % type)
+    def __init__(self, type):
+        Converter.__init__(self, type)
+        Poll.__init__(self)
+        if type == "EndTime":
+            self.type = self.ENDTIME
+        elif type == "Remaining":
+            self.type = self.REMAINING
+            self.poll_interval = 60 * 1000
+            self.poll_enabled = True
+        elif type == "StartTime":
+            self.type = self.STARTTIME
+        elif type == "Duration":
+            self.type = self.DURATION
+        elif type == "Progress":
+            self.type = self.PROGRESS
+            self.poll_interval = 30 * 1000
+            self.poll_enabled = True
+        elif type == "Times":
+            self.type = self.TIMES
+        else:
+            raise ElementError(
+                "'%s' is not <StartTime|EndTime|Remaining|Duration|Progress|Times> for EventTime converter" % type
+            )
 
-	@cached
-	def getTime(self):
-		# Progress is a value, not a time: refuse silently instead of
-		# raising AssertionError (which would kill the skin under Py 3.14
-		# where OE-master runs without -O).
-		if self.type == self.PROGRESS:
-			return None
+    @cached
+    def getTime(self):
+        # Progress is a value, not a time: refuse silently instead of
+        # raising AssertionError (which would kill the skin under Py 3.14
+        # where OE-master runs without -O).
+        if self.type == self.PROGRESS:
+            return None
 
-		event = self.source.event
-		if event is None:
-			return None
+        event = self.source.event
+        if event is None:
+            return None
 
-		st = event.getBeginTime()
-		if self.type == self.STARTTIME:
-			return st
+        st = event.getBeginTime()
+        if self.type == self.STARTTIME:
+            return st
 
-		duration = event.getDuration()
-		if self.type == self.DURATION:
-			return duration
-		st += duration
-		if self.type == self.ENDTIME:
-			return st
-		if self.type == self.REMAINING:
-			return (duration, st - int(time()))
-		return None
+        duration = event.getDuration()
 
-	@cached
-	def getValue(self):
-		# Only Progress has a meaningful value; any other mode returns
-		# None so a mis-bound renderer draws nothing instead of crashing.
-		if self.type != self.PROGRESS:
-			return None
+        if self.type == self.TIMES:
+            # (start, end) - consumed by ClockToText's tuple branch.
+            return st, st + duration
 
-		event = self.source.event
-		if event is None:
-			return None
+        if self.type == self.DURATION:
+            return duration
 
-		progress = int(time()) - event.getBeginTime()
-		duration = event.getDuration()
-		if duration > 0 and progress >= 0:
-			if progress > duration:
-				progress = duration
-			return progress * 1000 / duration
-		else:
-			return None
+        if self.type == self.ENDTIME:
+            return st + duration
 
-	time = property(getTime)
-	value = property(getValue)
-	range = 1000
+        if self.type == self.REMAINING:
+            # RemainingToText.py unpacks this as (duration, remaining),
+            # so this MUST stay a 2-tuple. Do not "simplify" it to an int.
+            return duration, (st + duration) - int(time())
 
-	def changed(self, what):
-		Converter.changed(self, what)
-		if self.type == self.PROGRESS and len(self.downstream_elements):
-			if not self.source.event and self.downstream_elements[0].visible:
-				self.downstream_elements[0].visible = False
-			elif self.source.event and not self.downstream_elements[0].visible:
-				self.downstream_elements[0].visible = True
+        return None
+
+    @cached
+    def getValue(self):
+        # Only Progress has a meaningful value; any other mode returns
+        # None so a mis-bound renderer draws nothing instead of crashing.
+        if self.type != self.PROGRESS:
+            return None
+
+        event = self.source.event
+        if event is None:
+            return None
+
+        progress = int(time()) - event.getBeginTime()
+        duration = event.getDuration()
+        if duration > 0 and progress >= 0:
+            if progress > duration:
+                progress = duration
+            return progress * 1000 / duration
+        else:
+            return None
+
+    time = property(getTime)
+    value = property(getValue)
+    range = 1000
+
+    def changed(self, what):
+        Converter.changed(self, what)
+        if self.type == self.PROGRESS and len(self.downstream_elements):
+            if not self.source.event and self.downstream_elements[0].visible:
+                self.downstream_elements[0].visible = False
+            elif self.source.event and not self.downstream_elements[0].visible:
+                self.downstream_elements[0].visible = True
