@@ -514,7 +514,7 @@ class Network:
 			commands.append(("/sbin/ip", "/sbin/ip", "addr", "flush", "dev", iface, "scope", "global"))
 			# wpa_supplicant sometimes doesn't quit properly on SIGTERM
 			if os.path.exists('/var/run/wpa_supplicant/' + iface):
-				commands.append(("/usr/sbin/wpa_cli", "/usr/sbin/wpa_cli", "-i", iface, "terminate"))
+				commands.append(("wpa_cli", "wpa_cli", "-i", iface, "terminate"))
 
 		if isinstance(ifaces, (list, tuple)):
 			for iface in ifaces:
@@ -657,7 +657,7 @@ class Network:
 iNetwork = Network()
 
 
-def waitForNetwork(timeout=2):
+def waitForNetwork(timeout=10):
 	while timeout > 0:
 		gws = ni.gateways()
 		if 'default' in gws and len(gws['default']) > 0:
