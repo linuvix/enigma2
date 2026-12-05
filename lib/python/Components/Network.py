@@ -134,8 +134,10 @@ class Network:
 		ifaces = {}
 		currif = ""
 		for i in interfaces:
-			split = i.strip().split(' ')
-			if split[0] == "iface":
+			split = i.split()
+			if not split:
+				continue
+			if split[0] == "iface" and len(split) >= 2:
 				currif = split[1]
 			if currif == iface:  # read information only for available interfaces
 				if currif not in ifaces:
@@ -144,17 +146,17 @@ class Network:
 						ifaces[currif]["dhcp"] = True
 					else:
 						ifaces[currif]["dhcp"] = False
-				if split[0] == "address":
+				if split[0] == "address" and len(split) > 1:
 					ifaces[currif]["address"] = list(map(int, split[1].split('.')))
 					if "ip" in self.ifaces[currif]:
 						if self.ifaces[currif]["ip"] != ifaces[currif]["address"] and ifaces[currif]["dhcp"] is False:
 							self.ifaces[currif]["ip"] = list(map(int, split[1].split('.')))
-				if split[0] == "netmask":
+				if split[0] == "netmask" and len(split) > 1:
 					ifaces[currif]["netmask"] = list(map(int, split[1].split('.')))
 					if "netmask" in self.ifaces[currif]:
 						if self.ifaces[currif]["netmask"] != ifaces[currif]["netmask"] and ifaces[currif]["dhcp"] is False:
 							self.ifaces[currif]["netmask"] = list(map(int, split[1].split('.')))
-				if split[0] == "gateway":
+				if split[0] == "gateway" and len(split) > 1:
 					ifaces[currif]["gateway"] = list(map(int, split[1].split('.')))
 					if "gateway" in self.ifaces[currif]:
 						if self.ifaces[currif]["gateway"] != ifaces[currif]["gateway"] and ifaces[currif]["dhcp"] is False:
@@ -165,7 +167,7 @@ class Network:
 				if split[0] in ("pre-down", "post-down"):
 					if "predown" in self.ifaces[currif]:
 						self.ifaces[currif]["predown"] = i
-				if split[0] == "dns-nameservers":
+				if split[0] == "dns-nameservers" and len(split) > 1:
 					for dnsip in split[1:]:
 						if dnsip:
 							dns_ip = self.convertIP(dnsip)
@@ -363,7 +365,7 @@ class Network:
 		self.commands.append("/etc/init.d/avahi-daemon stop")
 		for iface in self.ifaces.keys():
 			if iface != 'eth0' or not self.onRemoteRootFS():
-				self.commands.append("/sbin/ip addr flush dev " + iface + " scope global")
+				self.commands.append(("/sbin/ip", "/sbin/ip", "addr", "flush", "dev", iface, "scope", "global"))
 		self.commands.append("/etc/init.d/networking stop")
 		self.commands.append("killall -9 udhcpc")
 		self.commands.append("rm /var/run/udhcpc*")
@@ -393,13 +395,13 @@ class Network:
 
 		self.commands = []
 		if mode == 'wlan':
-			self.commands.append("/sbin/ifconfig eth0 down")
-			self.commands.append("/sbin/ifconfig ath0 down")
-			self.commands.append("/sbin/ifconfig wlan0 up")
+			self.commands.append(("/sbin/ifconfig", "/sbin/ifconfig", "eth0", "down"))
+			self.commands.append(("/sbin/ifconfig", "/sbin/ifconfig", "ath0", "down"))
+			self.commands.append(("/sbin/ifconfig", "/sbin/ifconfig", "wlan0", "up"))
 		if mode == 'wlan-mpci':
 			self.commands.append("/sbin/ifconfig eth0 down")
-			self.commands.append("/sbin/ifconfig wlan0 down")
-			self.commands.append("/sbin/ifconfig ath0 up")
+			self.commands.append(("/sbin/ifconfig", "/sbin/ifconfig", "wlan0", "down"))
+			self.commands.append(("/sbin/ifconfig", "/sbin/ifconfig", "ath0", "up"))
 		if mode == 'lan':
 			self.commands.append("/sbin/ifconfig eth0 up")
 			self.commands.append("/sbin/ifconfig wlan0 down")
@@ -512,7 +514,7 @@ class Network:
 			commands.append(("/sbin/ip", "/sbin/ip", "addr", "flush", "dev", iface, "scope", "global"))
 			# wpa_supplicant sometimes doesn't quit properly on SIGTERM
 			if os.path.exists('/var/run/wpa_supplicant/' + iface):
-				commands.append("wpa_cli -i" + iface + " terminate")
+				commands.append(("/usr/sbin/wpa_cli", "/usr/sbin/wpa_cli", "-i", iface, "terminate"))
 
 		if isinstance(ifaces, (list, tuple)):
 			for iface in ifaces:
