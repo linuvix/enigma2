@@ -170,8 +170,8 @@ class NetworkAdapterSelection(Screen, HelpableScreen):
 		iNetwork.stopGetInterfacesConsole()
 
 	def restartLan(self):
-		iNetwork.restartNetwork(self.restartLanDataAvail)
 		self.restartLanRef = self.session.openWithCallback(self.restartfinishedCB, MessageBox, _("Please wait while we configure your network..."), type=MessageBox.TYPE_INFO, enable_input=False)
+		iNetwork.restartNetwork(self.restartLanDataAvail)
 
 	def restartLanDataAvail(self, data):
 		if data:
@@ -442,6 +442,8 @@ class AdapterSetup(ConfigListScreen, HelpableScreen, Screen):
 				if self.ws:
 					self.ws.writeConfig(self.iface)
 
+			iNetwork.writeNetworkConfig()
+			self.applyConfigRef = self.session.openWithCallback(self.applyConfigfinishedCB, MessageBox, _("Please wait for activation of your network configuration..."), type=MessageBox.TYPE_INFO, enable_input=False)
 			if not self.activateInterfaceEntry.value:
 				iNetwork.deactivateInterface(self.iface, self.deactivateInterfaceCB)
 			else:
@@ -449,8 +451,6 @@ class AdapterSetup(ConfigListScreen, HelpableScreen, Screen):
 					iNetwork.activateInterface(self.iface, self.deactivateInterfaceCB)
 				else:
 					iNetwork.deactivateInterface(self.iface, self.activateInterfaceCB)
-			iNetwork.writeNetworkConfig()
-			self.applyConfigRef = self.session.openWithCallback(self.applyConfigfinishedCB, MessageBox, _("Please wait for activation of your network configuration..."), type=MessageBox.TYPE_INFO, enable_input=False)
 		else:
 			self.keyCancel()
 
@@ -779,8 +779,8 @@ class AdapterSetupConfiguration(Screen, HelpableScreen):
 
 	def restartLan(self, ret=False):
 		if ret:
-			iNetwork.restartNetwork(self.restartLanDataAvail)
 			self.restartLanRef = self.session.openWithCallback(self.restartfinishedCB, MessageBox, _("Please wait while your network is restarting..."), type=MessageBox.TYPE_INFO, enable_input=False)
+			iNetwork.restartNetwork(self.restartLanDataAvail)
 
 	def restartLanDataAvail(self, data):
 		if data:
