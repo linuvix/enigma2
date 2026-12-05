@@ -176,6 +176,8 @@ class NetworkAdapterSelection(Screen, HelpableScreen):
 	def restartLanDataAvail(self, data):
 		if data:
 			iNetwork.getInterfaces(self.getInterfacesDataAvail)
+		elif self.restartLanRef is not None:
+			self.restartLanRef.close(False)
 
 	def getInterfacesDataAvail(self, data):
 		if data:
@@ -185,6 +187,8 @@ class NetworkAdapterSelection(Screen, HelpableScreen):
 		if data:
 			self.updateList()
 			self.session.open(MessageBox, _("Finished configuring your network"), type=MessageBox.TYPE_INFO, timeout=10, default=False)
+		else:
+			self.session.open(MessageBox, _("Network restart failed. Please check your network configuration."), type=MessageBox.TYPE_ERROR, timeout=10)
 
 	def openNetworkWizard(self):
 		if os.path.exists(resolveFilename(SCOPE_PLUGINS, "SystemPlugins/NetworkWizard/networkwizard.xml")):
@@ -400,6 +404,8 @@ class AdapterSetup(ConfigListScreen, HelpableScreen, Screen):
 	def deactivateSecondInterfaceCB(self, data):
 		if data:
 			self.applyConfig(True)
+		else:
+			self.session.open(MessageBox, _("Could not disable the other network interface."), type=MessageBox.TYPE_ERROR, timeout=10)
 
 	def applyConfig(self, ret=False):
 		if ret:
@@ -451,18 +457,24 @@ class AdapterSetup(ConfigListScreen, HelpableScreen, Screen):
 	def deactivateInterfaceCB(self, data):
 		if data:
 			self.applyConfigDataAvail(True)
+		else:
+			self.applyConfigDataAvail(False)
 
 	def activateInterfaceCB(self, data):
 		if data:
 			iNetwork.activateInterface(self.iface, self.applyConfigDataAvail)
+		else:
+			self.applyConfigDataAvail(False)
 
 	def applyConfigDataAvail(self, data):
 		if data:
 			iNetwork.getInterfaces(self.getInterfacesDataAvail)
+		elif self.applyConfigRef is not None:
+			self.applyConfigRef.close(False)
 
 	def getInterfacesDataAvail(self, data):
-		if data:
-			self.applyConfigRef.close(True)
+		if self.applyConfigRef is not None:
+			self.applyConfigRef.close(bool(data))
 
 	def applyConfigfinishedCB(self, data):
 		if data:
@@ -470,6 +482,8 @@ class AdapterSetup(ConfigListScreen, HelpableScreen, Screen):
 				self.session.openWithCallback(lambda x: self.finished_cb(), MessageBox, _("Your network configuration has been activated."), type=MessageBox.TYPE_INFO, timeout=10)
 			else:
 				self.session.openWithCallback(self.ConfigfinishedCB, MessageBox, _("Your network configuration has been activated."), type=MessageBox.TYPE_INFO, timeout=10)
+		else:
+			self.session.open(MessageBox, _("Network configuration failed. Please check the interface and try again."), type=MessageBox.TYPE_ERROR, timeout=10)
 
 	def ConfigfinishedCB(self, data):
 		if data is not None and data:
@@ -493,6 +507,8 @@ class AdapterSetup(ConfigListScreen, HelpableScreen, Screen):
 	def keyCancelCB(self, data):
 		if data:
 			self.close('cancel')
+		else:
+			self.session.open(MessageBox, _("Could not deactivate the network interface."), type=MessageBox.TYPE_ERROR, timeout=10)
 
 	def runAsync(self, finished_cb):
 		self.finished_cb = finished_cb
