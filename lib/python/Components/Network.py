@@ -399,13 +399,13 @@ class Network:
 			self.commands.append(("/sbin/ifconfig", "/sbin/ifconfig", "ath0", "down"))
 			self.commands.append(("/sbin/ifconfig", "/sbin/ifconfig", "wlan0", "up"))
 		if mode == 'wlan-mpci':
-			self.commands.append("/sbin/ifconfig eth0 down")
+			self.commands.append(("/sbin/ifconfig", "/sbin/ifconfig", "eth0", "down"))
 			self.commands.append(("/sbin/ifconfig", "/sbin/ifconfig", "wlan0", "down"))
 			self.commands.append(("/sbin/ifconfig", "/sbin/ifconfig", "ath0", "up"))
 		if mode == 'lan':
-			self.commands.append("/sbin/ifconfig eth0 up")
-			self.commands.append("/sbin/ifconfig wlan0 down")
-			self.commands.append("/sbin/ifconfig ath0 down")
+			self.commands.append(("/sbin/ifconfig", "/sbin/ifconfig", "eth0", "up"))
+			self.commands.append(("/sbin/ifconfig", "/sbin/ifconfig", "wlan0", "down"))
+			self.commands.append(("/sbin/ifconfig", "/sbin/ifconfig", "ath0", "down"))
 		self.commands.append("/etc/init.d/avahi-daemon start")
 		self.resetNetworkConsole.eBatch(self.commands, self.resetNetworkFinished, [mode, callback], debug=True)
 
@@ -440,7 +440,7 @@ class Network:
 		for iface in self.ifaces.keys():
 			if iface != 'eth0' or not self.onRemoteRootFS():
 				self.commands.append(("/sbin/ifdown", "/sbin/ifdown", iface))
-				self.commands.append("/sbin/ip addr flush dev " + iface + " scope global")
+				self.commands.append(("/sbin/ip", "/sbin/ip", "addr", "flush", "dev", iface, "scope", "global"))
 		self.commands.append("/etc/init.d/networking stop")
 		self.commands.append("killall -9 udhcpc")
 		self.commands.append("rm /var/run/udhcpc*")
