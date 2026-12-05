@@ -10,6 +10,7 @@ class EventTime(Poll, Converter):
 	REMAINING = 2
 	PROGRESS = 3
 	DURATION = 4
+	TIMES = 5
 
 	def __init__(self, type):
 		Converter.__init__(self, type)
@@ -28,14 +29,16 @@ class EventTime(Poll, Converter):
 			self.type = self.PROGRESS
 			self.poll_interval = 30 * 1000
 			self.poll_enabled = True
+		elif type == "Times":
+			self.type = self.TIMES
 		else:
-			raise ElementError("'%s' is not <StartTime|EndTime|Remaining|Duration|Progress> for EventTime converter" % type)
+			raise ElementError(
+				"'%s' is not <StartTime|EndTime|Remaining|Duration|Progress|Times> for EventTime converter" % type
+			)
 
 	@cached
 	def getTime(self):
-		# Progress is a value, not a time: refuse silently instead of
-		# raising AssertionError (which would kill the skin under Py 3.14
-		# where OE-master runs without -O).
+		# Progress is a value, not a time: return None rather than asserting.
 		if self.type == self.PROGRESS:
 			return None
 
@@ -43,24 +46,28 @@ class EventTime(Poll, Converter):
 		if event is None:
 			return None
 
-		st = event.getBeginTime()
+		start = event.getBeginTime()
 		if self.type == self.STARTTIME:
-			return st
+			return start
 
 		duration = event.getDuration()
 		if self.type == self.DURATION:
 			return duration
-		st += duration
+		if self.type == self.TIMES:
+			# A pair of Unix timestamps consumed by ClockToText.
+			return start, start + duration
+
+		end = start + duration
 		if self.type == self.ENDTIME:
-			return st
+			return end
 		if self.type == self.REMAINING:
-			return (duration, st - int(time()))
+			# RemainingToText expects (duration, remaining).
+			return duration, end - int(time())
 		return None
 
 	@cached
 	def getValue(self):
-		# Only Progress has a meaningful value; any other mode returns
-		# None so a mis-bound renderer draws nothing instead of crashing.
+		# Only Progress has a meaningful value.
 		if self.type != self.PROGRESS:
 			return None
 
@@ -74,8 +81,7 @@ class EventTime(Poll, Converter):
 			if progress > duration:
 				progress = duration
 			return progress * 1000 / duration
-		else:
-			return None
+		return None
 
 	time = property(getTime)
 	value = property(getValue)
