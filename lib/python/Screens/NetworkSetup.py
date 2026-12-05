@@ -180,8 +180,8 @@ class NetworkAdapterSelection(Screen, HelpableScreen):
 			self.restartLanRef.close(False)
 
 	def getInterfacesDataAvail(self, data):
-		if data:
-			self.restartLanRef.close(True)
+			if self.restartLanRef is not None:
+				self.restartLanRef.close(bool(data))
 
 	def restartfinishedCB(self, data):
 		if data:
@@ -785,15 +785,19 @@ class AdapterSetupConfiguration(Screen, HelpableScreen):
 	def restartLanDataAvail(self, data):
 		if data:
 			iNetwork.getInterfaces(self.getInterfacesDataAvail)
+		elif self.restartLanRef is not None:
+			self.restartLanRef.close(False)
 
 	def getInterfacesDataAvail(self, data):
-		if data:
-			self.restartLanRef.close(True)
+		if self.restartLanRef is not None:
+			self.restartLanRef.close(bool(data))
 
 	def restartfinishedCB(self, data):
 		if data:
 			self.updateStatusbar()
 			self.session.open(MessageBox, _("Finished restarting your network"), type=MessageBox.TYPE_INFO, timeout=10, default=False)
+		else:
+			self.session.open(MessageBox, _("Network restart failed. Please check your network configuration."), type=MessageBox.TYPE_ERROR, timeout=10)
 
 	def dataAvail(self, data):
 		self.LinkState = None
