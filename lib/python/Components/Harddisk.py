@@ -7,34 +7,31 @@ from Components import Task
 
 
 def readFile(filename):
-	file = open(filename)
-	data = file.read().strip()
-	file.close()
-	return data
+	with open(filename, "r") as file:
+		return file.read().strip()
 
 
 def getProcMounts():
 	try:
-		mounts = open("/proc/mounts", 'r')
-	except IOError as ex:
+		with open("/proc/mounts", "r") as mounts:
+			result = [line.strip().split() for line in mounts if line.strip()]
+	except OSError as ex:
 		print("[Harddisk] Failed to open /proc/mounts", ex)
 		return []
-	result = [line.strip().split(' ') for line in mounts]
 	for item in result:
-		# Spaces are encoded as \040 in mounts
-		item[1] = item[1].replace('\\040', ' ')
+		# Spaces are encoded as \\040 in mounts.
+		if len(item) > 1:
+			item[1] = item[1].replace('\\040', ' ')
 	return result
 
 
 def isFileSystemSupported(filesystem):
 	try:
-		for fs in open('/proc/filesystems', 'r'):
-			if fs.strip().endswith(filesystem):
-				return True
-		return False
-	except Exception as ex:
+		with open("/proc/filesystems", "r") as filesystems:
+			return any(line.strip().endswith(filesystem) for line in filesystems)
+	except OSError as ex:
 		print("[Harddisk] Failed to read /proc/filesystems:", ex)
-
+		return False
 
 def findMountPoint(path):
 	'Example: findMountPoint("/media/hdd/some/file") returns "/media/hdd"'
@@ -132,7 +129,7 @@ class Harddisk:
 			return ""
 		if cap < 1000:
 			return _("%d MB") % cap
-		return _("%.2f GB") % (cap // 1000.0)
+		return _("%.2f GB") % (cap / 1000.0)
 
 	def model(self):
 		try:
@@ -243,15 +240,15 @@ class Harddisk:
 		return 1
 
 	def killPartitionTable(self):
-		zero = 512 * '\0'
-		h = open(self.dev_path, 'w')
+		zero = b'\0' * 512
+		h = open(self.dev_path, 'wb')
 		# delete first 9 sectors, which will likely kill the first partition too
 		for i in range(9):
 			h.write(zero)
 		h.close()
 
 	def killPartition(self, n):
-		zero = 512 * '\0'
+		zero = b'\0' * 512
 		part = self.partitionPath(n)
 		h = open(part, 'wb')
 		for i in range(3):
@@ -408,7 +405,7 @@ class Harddisk:
 			l = open("/sys/block/%s/stat" % self.device).read()
 		except IOError:
 			return -1, -1
-		data = l.split(None, 5)
+		data = l.split(None, 4)
 		return (int(data[0]), int(data[4]))
 
 	def startIdle(self):

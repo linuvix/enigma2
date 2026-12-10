@@ -96,7 +96,7 @@ class Pager(GUIAddon):
 						size=(textWidth + self.bubbletext_padding*2, height),
 						font=0, flags=RT_HALIGN_CENTER | RT_VALIGN_CENTER,
 						text=" ",
-						corner_radius=self.bubbletext_corner_radius,
+						cornerRadius=self.bubbletext_corner_radius,
 						backcolor=self.bubbletext_bk_color, backcolor_sel=self.bubbletext_bk_color))
 					res.append(MultiContentEntryText(
 							pos=(xPos + self.bubbletext_padding - 1, 0), size=(textWidth + 2, height),
@@ -304,7 +304,7 @@ class Pager(GUIAddon):
 		self.skinAttributes = attribs
 		self.l.setFont(0, self.font)
 		return GUIAddon.applySkin(self, desktop, parent)
-	
+
 	def _calcTextWidth(self, text, font=None, size=None):
 		if size:
 			self.textRenderer.instance.resize(size)
@@ -312,6 +312,6 @@ class Pager(GUIAddon):
 			self.textRenderer.instance.setFont(font)
 		self.textRenderer.text = text
 		return self.textRenderer.instance.calculateSize().width()
-	
+
 	def getDesktopWith(self):
 		return getDesktop(0).size().width()

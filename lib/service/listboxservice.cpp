@@ -726,11 +726,22 @@ void eListboxServiceContent::paint(gPainter &painter, eWindowStyle &style, const
 		}
 	}
 
+	int gradient_mode = (marked ? 2 : 0) + (selected ? 1 : 0);
+	bool item_gradient = local_style && local_style->m_gradient_set[gradient_mode];
+
 	if (!local_style || !local_style->m_transparent_background)
 		/* if we have no transparent background */
 	{
+		/* A configured item gradient takes precedence over a flat background or pixmap. */
+		if (item_gradient)
+		{
+			if (radius)
+				painter.setRadius(radius, edges);
+			painter.setGradient(local_style->m_gradient_colors[gradient_mode], local_style->m_gradient_direction[gradient_mode], local_style->m_gradient_alphablend[gradient_mode]);
+			painter.drawRectangle(itemRect);
+		}
 		/* blit background picture, if available (otherwise, clear only) */
-		if (local_style && local_style->m_background)
+		else if (local_style && local_style->m_background)
 		{
 			if (widget_radius)
 				painter.setRadius(widget_radius, widget_edges);
@@ -758,7 +769,14 @@ void eListboxServiceContent::paint(gPainter &painter, eWindowStyle &style, const
 			painter.blit(local_style->m_background, offset, eRect(), gPainter::BT_ALPHABLEND);
 		}
 
-		if (selected && !local_style->m_selection && !local_style->m_selection_large)
+		if (item_gradient)
+		{
+			if (radius)
+				painter.setRadius(radius, edges);
+			painter.setGradient(local_style->m_gradient_colors[gradient_mode], local_style->m_gradient_direction[gradient_mode], local_style->m_gradient_alphablend[gradient_mode]);
+			painter.drawRectangle(itemRect);
+		}
+		else if (selected && !local_style->m_selection && !local_style->m_selection_large)
 		{
 			if (!radius)
 				painter.clear();

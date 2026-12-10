@@ -17,7 +17,7 @@ from os.path import exists as pathExists, isdir as pathIsdir, isfile as pathIsfi
 from os import listdir
 
 
-SCOPE_HOME = 0  # DEBUG: Not currently used in Enigma2.
+SCOPE_HOME = 0
 SCOPE_LANGUAGE = 1
 SCOPE_KEYMAPS = 2
 SCOPE_METADIR = 3
@@ -39,7 +39,6 @@ SCOPE_TIMESHIFT = 18
 SCOPE_DEFAULTDIR = 19
 SCOPE_LIBDIR = 20
 
-# Deprecated scopes:
 SCOPE_ACTIVE_LCDSKIN = SCOPE_LCDSKIN
 SCOPE_ACTIVE_SKIN = SCOPE_GUISKIN
 SCOPE_CURRENT_LCDSKIN = SCOPE_LCDSKIN
@@ -53,7 +52,7 @@ PATH_CREATE = 0
 PATH_DONTCREATE = 1
 
 defaultPaths = {
-	SCOPE_HOME: ("", PATH_DONTCREATE),  # User home directory
+	SCOPE_HOME: ("", PATH_DONTCREATE),
 	SCOPE_LANGUAGE: (eEnv.resolve("${datadir}/enigma2/po/"), PATH_DONTCREATE),
 	SCOPE_KEYMAPS: (eEnv.resolve("${datadir}/keymaps/"), PATH_CREATE),
 	SCOPE_METADIR: (eEnv.resolve("${datadir}/meta/"), PATH_CREATE),
@@ -94,24 +93,24 @@ class ResolveList:
 
 
 def resolveFilename(scope, base="", path_prefix=None):
-	if str(base).startswith("~%s" % os.sep):  # You can only use the ~/ if we have a prefix directory.
+	if str(base).startswith("~%s" % os.sep):
 		if path_prefix:
 			base = os.path.join(path_prefix, base[2:])
 		else:
 			print("[Directories] Warning: resolveFilename called with base starting with '~%s' but 'path_prefix' is None!" % os.sep)
-	if str(base).startswith(os.sep):  # Don't further resolve absolute paths.
+	if str(base).startswith(os.sep):
 		return os.path.normpath(base)
-	if scope not in defaultPaths:  # If an invalid scope is specified log an error and return None.
+	if scope not in defaultPaths:
 		print("[Directories] Error: Invalid scope=%s provided to resolveFilename!" % scope)
 		return None
-	path, flag = defaultPaths[scope]  # Ensure that the defaultPath directory that should exist for this scope does exist.
+	path, flag = defaultPaths[scope]
 	if flag == PATH_CREATE and not pathExists(path):
 		try:
 			os.makedirs(path)
 		except (IOError, OSError) as err:
 			print("[Directories] Error %d: Couldn't create directory '%s'!  (%s)" % (err.errno, path, err.strerror))
 			return None
-	suffix = None  # Remove any suffix data and restore it at the end.
+	suffix = None
 	data = base.split(":", 1)
 	if len(data) > 1:
 		base = data[0]
@@ -131,24 +130,23 @@ def resolveFilename(scope, base="", path_prefix=None):
 					return file
 		return base
 
-	if base == "":  # If base is "" then set path to the scope.  Otherwise use the scope to resolve the base filename.
+	if base == "":
 		path, flags = defaultPaths[scope]
-		if scope == SCOPE_GUISKIN:  # If the scope is SCOPE_GUISKIN append the current skin to the scope path.
-			from Components.config import config  # This import must be here as this module finds the config file as part of the config initialisation.
+		if scope == SCOPE_GUISKIN:
+			from Components.config import config
 			skin = os.path.dirname(config.skin.primary_skin.value)
 			path = os.path.join(path, skin)
 		elif scope in (SCOPE_PLUGIN_ABSOLUTE, SCOPE_PLUGIN_RELATIVE):
 			callingCode = os.path.normpath(getframe(1).f_code.co_filename)
 			plugins = os.path.normpath(scopePlugins)
-			path = None
-			if comparePath(plugins, callingCode):
+			path = plugins
+			if comparePaths(plugins, callingCode):
 				pluginCode = callingCode[len(plugins) + 1:].split(os.sep)
 				if len(pluginCode) > 2:
-					relative = "%s%s%s" % (pluginCode[0], os.sep, pluginCode[1])
+					relative = os.path.join(pluginCode[0], pluginCode[1])
 					path = os.path.join(plugins, relative)
 	elif scope == SCOPE_GUISKIN:
 		if not ResolveList.skin:
-			# This import must be here as this module finds the config file as part of the config initialisation.
 			from Components.config import config
 			skin_primary = os.path.dirname(config.skin.primary_skin.value)
 			skin_default = os.path.dirname(config.skin.primary_skin.default)
@@ -165,7 +163,6 @@ def resolveFilename(scope, base="", path_prefix=None):
 		path = itemExists(ResolveList.skin, base)
 	elif scope == SCOPE_LCDSKIN:
 		if not ResolveList.lcdskin:
-			# This import must be here as this module finds the config file as part of the config initialisation.
 			from Components.config import config
 			if hasattr(config.skin, "display_skin"):
 				skin = os.path.dirname(config.skin.display_skin.value)
@@ -182,7 +179,6 @@ def resolveFilename(scope, base="", path_prefix=None):
 		path = itemExists(ResolveList.lcdskin, base)
 	elif scope == SCOPE_FONTS:
 		if not ResolveList.fonts:
-			# This import must be here as this module finds the config file as part of the config initialisation.
 			from Components.config import config
 			skin_primary = os.path.dirname(config.skin.primary_skin.value)
 			skin_default = os.path.dirname(config.skin.primary_skin.default)
@@ -227,23 +223,24 @@ def resolveFilename(scope, base="", path_prefix=None):
 	elif scope in (SCOPE_PLUGIN_ABSOLUTE, SCOPE_PLUGIN_RELATIVE):
 		callingCode = os.path.normpath(getframe(1).f_code.co_filename)
 		plugins = os.path.normpath(scopePlugins)
-		path = None
+		path = os.path.join(plugins, base)
 		if comparePaths(plugins, callingCode):
 			pluginCode = callingCode[len(plugins) + 1:].split(os.sep)
 			if len(pluginCode) > 2:
-				relative = os.path.join("%s%s%s" % (pluginCode[0], os.sep, pluginCode[1]), base)
+				relative = os.path.join(pluginCode[0], pluginCode[1], base)
 				path = os.path.join(plugins, relative)
 	else:
 		path, flags = defaultPaths[scope]
 		path = os.path.join(path, base)
 	path = os.path.normpath(path)
-	if os.path.isdir(path) and not path.endswith(os.sep):  # If the path is a directory then ensure that it ends with a "/".
+	if os.path.isdir(path) and not path.endswith(os.sep):
 		path = "%s%s" % (path, os.sep)
 	if scope == SCOPE_PLUGIN_RELATIVE:
 		path = path[len(plugins) + 1:]
-	if suffix is not None:  # If a suffix was supplied restore it.
+	if suffix is not None:
 		path = "%s:%s" % (path, suffix)
 	return path
+
 
 def fileReadLines(filename, default=None, *args, **kwargs):
 	if not os.path.isfile(filename):
@@ -302,6 +299,7 @@ def getPrimarySkinResolution():
 		pass
 	return (1280, 720)
 
+
 def comparePaths(leftPath, rightPath):
 	if leftPath.endswith(os.sep):
 		leftPath = leftPath[:-1]
@@ -309,6 +307,8 @@ def comparePaths(leftPath, rightPath):
 		rightPath = rightPath[:-1]
 	left = leftPath.split(os.sep)
 	right = rightPath.split(os.sep)
+	if len(right) < len(left):
+		return False
 	for segment in range(len(left)):
 		if left[segment] != right[segment]:
 			return False
@@ -320,10 +320,8 @@ def bestRecordingLocation(candidates):
 	biggest = 0
 	for candidate in candidates:
 		try:
-			# Must have some free space (i.e. not read-only).
 			stat = os.statvfs(candidate[1])
 			if stat.f_bavail:
-				# Free space counts double.
 				size = (stat.f_blocks + stat.f_bavail) * stat.f_bsize
 				if size > biggest:
 					biggest = size
@@ -336,27 +334,22 @@ def bestRecordingLocation(candidates):
 def defaultRecordingLocation(candidate=None):
 	if candidate and pathExists(candidate):
 		return candidate
-	# First, try whatever /hdd points to, or /media/hdd.
 	try:
 		path = os.readlink("/hdd")
 	except OSError:
 		path = "/media/hdd"
 	if not pathExists(path):
-		# Find the largest local disk.
 		from Components import Harddisk
 		mounts = [m for m in Harddisk.getProcMounts() if m[1].startswith("/media/")]
-		# Search local devices first, use the larger one
 		path = bestRecordingLocation([m for m in mounts if m[0].startswith("/dev/")])
-		# If we haven't found a viable candidate yet, try remote mounts.
 		if not path:
 			path = bestRecordingLocation([m for m in mounts if not m[0].startswith("/dev/")])
 	if path:
-		# If there's a movie subdir, we'd probably want to use that.
 		movie = os.path.join(path, "movie")
 		if os.path.isdir(movie):
 			path = movie
 		if not path.endswith("/"):
-			path += "/"  # Bad habits die hard, old code relies on this.
+			path += "/"
 	return path
 
 
@@ -394,14 +387,14 @@ def fileCheck(f, mode="r"):
 
 
 def fileHas(f, content, mode="r"):
-	result = False
-	if fileExists(f, mode):
-		file = open(f, mode)
-		text = file.read()
-		file.close()
-		if content in text:
-			result = True
-	return result
+	if not fileExists(f, mode):
+		return False
+	try:
+		with open(f, mode) as file:
+			return content in file.read()
+	except OSError as err:
+		print("[Directories] Error %d: Couldn't read '%s'!  (%s)" % (err.errno, f, err.strerror))
+		return False
 
 
 def fileDate(f):
@@ -427,9 +420,6 @@ def fileReadXML(filename, default=None, *args, **kwargs):
 
 
 def getRecordingFilename(basename, dirname=None):
-	# The "replaces" remove dvb emphasis chars.
-	# Also, "." is replaced with "_" which respects the original code.
-	# Max filename length for ext4 is 255 bytes (minus 8 bytes for ".ts.meta", minus 4 bytes for "_%03d")
 	filename = sanitizeFilename(basename.replace("\xc2\x86", "").replace("\xc2\x87", "").replace(".", "_"), maxlen=243)
 	if dirname is not None:
 		if not dirname.startswith("/"):
@@ -445,19 +435,12 @@ def getRecordingFilename(basename, dirname=None):
 		path = "%s_%03d" % (filename, i)
 		i += 1
 
-# This is clearly a hack:
-#
-
 
 def InitFallbackFiles():
 	resolveFilename(SCOPE_CONFIG, "userbouquet.favourites.tv")
 	resolveFilename(SCOPE_CONFIG, "bouquets.tv")
 	resolveFilename(SCOPE_CONFIG, "userbouquet.favourites.radio")
 	resolveFilename(SCOPE_CONFIG, "bouquets.radio")
-
-# Returns a list of tuples containing pathname and filename matching the given pattern
-# Example-pattern: match all txt-files: ".*\.txt$"
-#
 
 
 def crawlDirectory(directory, pattern):
@@ -541,10 +524,6 @@ def copytree(src, dst, symlinks=False):
 	except (IOError, OSError) as err:
 		print("[Directories] Error %d: Obtaining stats from '%s' to '%s'! (%s)" % (err.errno, src, dst, err.strerror))
 
-# Renames files or if source and destination are on different devices moves them in background
-# input list of (source, destination)
-#
-
 
 def moveFiles(fileList):
 	errorFlag = False
@@ -554,10 +533,9 @@ def moveFiles(fileList):
 			os.rename(item[0], item[1])
 			movedList.append(item)
 	except (IOError, OSError) as err:
-		if err.errno == errno.EXDEV:  # Invalid cross-device link
+		if err.errno == errno.EXDEV:
 			print("[Directories] Warning: Cannot rename across devices, trying slower move.")
-			# from Tools.CopyFiles import moveFiles as extMoveFiles  # OpenViX, OpenATV, Beyonwiz
-			from Screens.CopyFiles import moveFiles as extMoveFiles  # OpenPLi
+			from Screens.CopyFiles import moveFiles as extMoveFiles
 			extMoveFiles(fileList, item[0])
 			print("[Directories] Moving files in background.")
 		else:
@@ -607,20 +585,19 @@ def getExtension(file):
 def mediafilesInUse(session):
 	from Components.MovieList import KNOWN_EXTENSIONS
 	TRANSMISSION_PART = fileExists("/usr/bin/transmission-daemon") and os.popen("pidof transmission-daemon").read() and ".part" or "N/A"
-	files = [os.path.basename(x[2]) for x in lsof() if getExtension(x[2]) in (KNOWN_EXTENSIONS, TRANSMISSION_PART)]
+	files = [
+		os.path.basename(x[2])
+		for x in lsof()
+		if getExtension(x[2]) in KNOWN_EXTENSIONS or getExtension(x[2]) == TRANSMISSION_PART
+	]
 	service = session.nav.getCurrentlyPlayingServiceOrGroup()
 	filename = service and service.getPath()
 	if filename:
-		if "://" in filename:  # When path is a stream ignore it.
+		if "://" in filename:
 			filename = None
 		else:
 			filename = os.path.basename(filename)
 	return set([file for file in files if not (filename and file == filename and files.count(filename) < 2)])
-
-# Prepare filenames for use in external shell processing. Filenames may
-# contain spaces or other special characters.  This method adjusts the
-# filename to be a safe and single entity for passing to a shell.
-#
 
 
 def shellquote(s):
@@ -638,7 +615,7 @@ def isPluginInstalled(pluginname, pluginfile="plugin", pluginType=None):
 	return False
 
 
-def sanitizeFilename(filename, maxlen=255):  # 255 is max length in bytes in ext4 (and most other file systems)
+def sanitizeFilename(filename, maxlen=255):
 	"""Return a fairly safe version of the filename.
 
 	We don't limit ourselves to ascii, because we want to keep municipality
@@ -646,32 +623,20 @@ def sanitizeFilename(filename, maxlen=255):  # 255 is max length in bytes in ext
 	and make sure we do not exceed filename length limits.
 	Hence a less safe blacklist, rather than a whitelist.
 	"""
-	blacklist = ["\\", "/", ":", "*", "?", "\"", "<", ">", "|", "\0"]
-	reserved = [
+	blacklist = set('\\/:*?"<>|\0')
+	reserved = {
 		"CON", "PRN", "AUX", "NUL", "COM1", "COM2", "COM3", "COM4", "COM5",
 		"COM6", "COM7", "COM8", "COM9", "LPT1", "LPT2", "LPT3", "LPT4", "LPT5",
 		"LPT6", "LPT7", "LPT8", "LPT9",
-	]  # Reserved words on Windows
-	# Remove any blacklisted chars. Remove all charcters below code point 32. Normalize. Strip.
+	}
 	filename = normalize("NFKD", "".join(c for c in filename if c not in blacklist and ord(c) > 31)).strip()
-	if all([x == "." for x in filename]) or filename in reserved:  # if filename is a string of dots
+	if set(filename) == {"."} or filename in reserved:
 		filename = "__" + filename
-	# Most Unix file systems typically allow filenames of up to 255 bytes.
-	# However, the actual number of characters allowed can vary due to the
-	# representation of Unicode characters. Therefore length checks must
-	# be done in bytes, not unicode.
-	#
-	# Also we cannot leave the byte truncate in the middle of a multi-byte
-	# utf8 character! So, convert to bytes, truncate then get back to unicode,
-	# ignoring errors along the way, the result will be valid unicode.
-	# Prioritise maintaining the complete extension if possible.
-	# Any truncation of "root" or "ext" will be done at the end of the string
 	root, ext = os.path.splitext(filename.encode(encoding='utf-8', errors='ignore'))
-	if len(ext) > maxlen - (1 if root else 0):  # leave at least one char for root if root
+	if len(ext) > maxlen - (1 if root else 0):
 		ext = ext[:maxlen - (1 if root else 0)]
-	# convert back to unicode, ignoring any incomplete utf8 multibyte chars
 	filename = root[:maxlen - len(ext)].decode(encoding='utf-8', errors='ignore') + ext.decode(encoding='utf-8', errors='ignore')
-	filename = filename.rstrip(". ")  # Windows does not allow these at end
+	filename = filename.rstrip(". ")
 	if len(filename) == 0:
 		filename = "__"
 	return filename

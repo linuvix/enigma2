@@ -18,7 +18,7 @@ class InfoBarBase:
 
 	@staticmethod
 	def infoBarOpened(infobar):
-		for x in InfoBarBase.onInfoBarOpened:
+		for x in tuple(InfoBarBase.onInfoBarOpened):
 			x(infobar)
 
 	@staticmethod
@@ -33,7 +33,7 @@ class InfoBarBase:
 
 	@staticmethod
 	def infoBarClosed(infobar):
-		for x in InfoBarBase.onInfoBarClosed:
+		for x in tuple(InfoBarBase.onInfoBarClosed):
 			x(infobar)
 
 	def __init__(self, steal_current_service=False):
@@ -69,15 +69,17 @@ class ServiceEventTracker:
 		if func_list:
 			nav = set.navcore
 			cur_ref = nav.getCurrentlyPlayingServiceOrGroup()
-			old_service_running = set.oldRef and cur_ref and cur_ref == set.oldRef and set.oldServiceStr == nav.getCurrentService().getPtrString()
+			current_service = nav and nav.getCurrentService()
+			current_service_str = current_service and current_service.getPtrString()
+			old_service_running = bool(set.oldRef and cur_ref and cur_ref == set.oldRef and set.oldServiceStr and set.oldServiceStr == current_service_str)
 			if not old_service_running and set.oldServiceStr:
 				set.oldServiceStr = None
 				set.oldRef = None
 			ssize = set.InfoBarStackSize
 			stack = set.InfoBarStack
-			for func in func_list:
+			for func in tuple(func_list):
 				if (func[0] or  # let pass all events to screens not derived from InfoBarBase
-					(not old_service_running and stack[ssize - 1] == func[1]) or # let pass events from currently running service just to current active screen (derived from InfoBarBase)
+					(not old_service_running and ssize > 0 and stack[ssize - 1] == func[1]) or # let pass events from currently running service just to current active screen (derived from InfoBarBase)
 					(old_service_running and ssize > 1 and stack[ssize - 2] == func[1])): # let pass events from old running service just to previous active screen (derived from InfoBarBase)
 					func[2]()
 

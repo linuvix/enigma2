@@ -134,8 +134,10 @@ class Network:
 		ifaces = {}
 		currif = ""
 		for i in interfaces:
-			split = i.strip().split(' ')
-			if split[0] == "iface":
+			split = i.split()
+			if not split:
+				continue
+			if split[0] == "iface" and len(split) >= 2:
 				currif = split[1]
 			if currif == iface:  # read information only for available interfaces
 				if currif not in ifaces:
@@ -144,17 +146,17 @@ class Network:
 						ifaces[currif]["dhcp"] = True
 					else:
 						ifaces[currif]["dhcp"] = False
-				if split[0] == "address":
+				if split[0] == "address" and len(split) > 1:
 					ifaces[currif]["address"] = list(map(int, split[1].split('.')))
 					if "ip" in self.ifaces[currif]:
 						if self.ifaces[currif]["ip"] != ifaces[currif]["address"] and ifaces[currif]["dhcp"] is False:
 							self.ifaces[currif]["ip"] = list(map(int, split[1].split('.')))
-				if split[0] == "netmask":
+				if split[0] == "netmask" and len(split) > 1:
 					ifaces[currif]["netmask"] = list(map(int, split[1].split('.')))
 					if "netmask" in self.ifaces[currif]:
 						if self.ifaces[currif]["netmask"] != ifaces[currif]["netmask"] and ifaces[currif]["dhcp"] is False:
 							self.ifaces[currif]["netmask"] = list(map(int, split[1].split('.')))
-				if split[0] == "gateway":
+				if split[0] == "gateway" and len(split) > 1:
 					ifaces[currif]["gateway"] = list(map(int, split[1].split('.')))
 					if "gateway" in self.ifaces[currif]:
 						if self.ifaces[currif]["gateway"] != ifaces[currif]["gateway"] and ifaces[currif]["dhcp"] is False:
@@ -165,7 +167,7 @@ class Network:
 				if split[0] in ("pre-down", "post-down"):
 					if "predown" in self.ifaces[currif]:
 						self.ifaces[currif]["predown"] = i
-				if split[0] == "dns-nameservers":
+				if split[0] == "dns-nameservers" and len(split) > 1:
 					for dnsip in split[1:]:
 						if dnsip:
 							dns_ip = self.convertIP(dnsip)
@@ -185,7 +187,7 @@ class Network:
 			safe_ifaces = self.ifaces.copy()
 			for intf in safe_ifaces:
 				if 'preup' in safe_ifaces[intf] and safe_ifaces[intf]['preup']:
-					safe_ifaces[intf]['preup'] = sub(' -k "\S*" ', ' -k ********* ', safe_ifaces[intf]['preup'])
+					safe_ifaces[intf]['preup'] = sub(r' -k "\S*" ', ' -k ********* ', safe_ifaces[intf]['preup'])
 			print("[Network] self.ifaces after loading: ", safe_ifaces)
 			self.config_ready = True
 			self.msgPlugins()
@@ -200,7 +202,7 @@ class Network:
 		except (ValueError, IOError) as er:
 			print("[Network.py] resolv.conf - opening failed", er)
 		else:
-			ipRegexp = "[0-9]{1,3}\.[0-9]{1,3}\.[0-9]{1,3}\.[0-9]{1,3}"
+			ipRegexp = r"[0-9]{1,3}\.[0-9]{1,3}\.[0-9]{1,3}\.[0-9]{1,3}"
 			nameserverPattern = re_compile("nameserver +" + ipRegexp)
 			ipPattern = re_compile(ipRegexp)
 			for line in resolv:
@@ -358,19 +360,54 @@ class Network:
 		if oldnameserver in self.nameservers:
 			self.nameservers[self.nameservers.index(oldnameserver)] = newnameserver
 
+	def _runNetworkBatch(self, console, commands, callback, extra_args=None, critical_commands=()):
+		"""Run network commands sequentially and report critical command failures."""
+		pending = list(commands)
+		critical_commands = set(critical_commands)
+		result = [True]
+
+		def runNext():
+			if not pending:
+				callback(result[0], extra_args)
+				return
+			cmd = pending.pop(0)
+			command = cmd[0] if isinstance(cmd, (list, tuple)) else cmd.split(None, 1)[0]
+			command_args = tuple(cmd[1:]) if isinstance(cmd, (list, tuple)) else ()
+			console.ePopen(cmd, commandFinished, [command, command_args])
+
+		def commandFinished(_data, retval, args):
+			command, command_args = args
+			if retval != 0:
+				print("[Network] command failed (status %s): %s" % (retval, command))
+				if command in critical_commands or command_args in critical_commands:
+					result[0] = False
+			runNext()
+
+		runNext()
+
 	def resetNetworkConfig(self, mode='lan', callback=None):
 		self.commands = []
 		self.commands.append("/etc/init.d/avahi-daemon stop")
 		for iface in self.ifaces.keys():
 			if iface != 'eth0' or not self.onRemoteRootFS():
-				self.commands.append("/sbin/ip addr flush dev " + iface + " scope global")
+				self.commands.append(("/sbin/ip", "/sbin/ip", "addr", "flush", "dev", iface, "scope", "global"))
 		self.commands.append("/etc/init.d/networking stop")
 		self.commands.append("killall -9 udhcpc")
 		self.commands.append("rm /var/run/udhcpc*")
-		self.resetNetworkConsole.eBatch(self.commands, self.resetNetworkFinishedCB, [mode, callback], debug=True)
+		self._runNetworkBatch(
+			self.resetNetworkConsole,
+			self.commands,
+			self.resetNetworkFinishedCB,
+			(mode, callback),
+			("/sbin/ip", "/etc/init.d/networking")
+		)
 
-	def resetNetworkFinishedCB(self, extra_args):
+	def resetNetworkFinishedCB(self, success, extra_args):
 		(mode, callback) = extra_args
+		if not success:
+			if callback is not None:
+				callback(False, mode)
+			return
 		if not self.resetNetworkConsole.appContainers:
 			self.writeDefaultNetworkConfig(mode, callback)
 
@@ -393,25 +430,36 @@ class Network:
 
 		self.commands = []
 		if mode == 'wlan':
-			self.commands.append("/sbin/ifconfig eth0 down")
-			self.commands.append("/sbin/ifconfig ath0 down")
-			self.commands.append("/sbin/ifconfig wlan0 up")
+			self.commands.append(("/sbin/ifconfig", "/sbin/ifconfig", "eth0", "down"))
+			self.commands.append(("/sbin/ifconfig", "/sbin/ifconfig", "ath0", "down"))
+			self.commands.append(("/sbin/ifconfig", "/sbin/ifconfig", "wlan0", "up"))
 		if mode == 'wlan-mpci':
-			self.commands.append("/sbin/ifconfig eth0 down")
-			self.commands.append("/sbin/ifconfig wlan0 down")
-			self.commands.append("/sbin/ifconfig ath0 up")
+			self.commands.append(("/sbin/ifconfig", "/sbin/ifconfig", "eth0", "down"))
+			self.commands.append(("/sbin/ifconfig", "/sbin/ifconfig", "wlan0", "down"))
+			self.commands.append(("/sbin/ifconfig", "/sbin/ifconfig", "ath0", "up"))
 		if mode == 'lan':
-			self.commands.append("/sbin/ifconfig eth0 up")
-			self.commands.append("/sbin/ifconfig wlan0 down")
-			self.commands.append("/sbin/ifconfig ath0 down")
+			self.commands.append(("/sbin/ifconfig", "/sbin/ifconfig", "eth0", "up"))
+			self.commands.append(("/sbin/ifconfig", "/sbin/ifconfig", "wlan0", "down"))
+			self.commands.append(("/sbin/ifconfig", "/sbin/ifconfig", "ath0", "down"))
 		self.commands.append("/etc/init.d/avahi-daemon start")
-		self.resetNetworkConsole.eBatch(self.commands, self.resetNetworkFinished, [mode, callback], debug=True)
+		critical_commands = {
+			"lan": (("/sbin/ifconfig", "eth0", "up"),),
+			"wlan": (("/sbin/ifconfig", "wlan0", "up"),),
+			"wlan-mpci": (("/sbin/ifconfig", "ath0", "up"),)
+		}.get(mode, ())
+		self._runNetworkBatch(
+			self.resetNetworkConsole,
+			self.commands,
+			self.resetNetworkFinished,
+			(mode, callback),
+			critical_commands
+		)
 
-	def resetNetworkFinished(self, extra_args):
+	def resetNetworkFinished(self, success, extra_args):
 		(mode, callback) = extra_args
 		if not self.resetNetworkConsole.appContainers:
 			if callback is not None:
-				callback(True, mode)
+				callback(success, mode)
 
 	def checkNetworkState(self, statecallback):
 		self.NetworkState = 0
@@ -438,18 +486,18 @@ class Network:
 		for iface in self.ifaces.keys():
 			if iface != 'eth0' or not self.onRemoteRootFS():
 				self.commands.append(("/sbin/ifdown", "/sbin/ifdown", iface))
-				self.commands.append("/sbin/ip addr flush dev " + iface + " scope global")
+				self.commands.append(("/sbin/ip", "/sbin/ip", "addr", "flush", "dev", iface, "scope", "global"))
 		self.commands.append("/etc/init.d/networking stop")
 		self.commands.append("killall -9 udhcpc")
 		self.commands.append("rm /var/run/udhcpc*")
 		self.commands.append("/etc/init.d/networking start")
 		self.commands.append("/etc/init.d/avahi-daemon start")
-		self.restartConsole.eBatch(self.commands, self.restartNetworkFinished, callback, debug=True)
+		self._runNetworkBatch(self.restartConsole, self.commands, self.restartNetworkFinished, callback, ("/sbin/ifdown", "/sbin/ip", "/etc/init.d/networking"))
 
-	def restartNetworkFinished(self, extra_args):
-		(callback) = extra_args
+	def restartNetworkFinished(self, success, extra_args):
+		callback = extra_args
 		if callback is not None:
-			callback(True)
+			callback(success)
 
 	def getLinkState(self, iface, callback):
 		self.linkConsole.ePopen((self.ethtool_bin, self.ethtool_bin, iface), self.getLinkStateFinished, callback)
@@ -512,7 +560,10 @@ class Network:
 			commands.append(("/sbin/ip", "/sbin/ip", "addr", "flush", "dev", iface, "scope", "global"))
 			# wpa_supplicant sometimes doesn't quit properly on SIGTERM
 			if os.path.exists('/var/run/wpa_supplicant/' + iface):
-				commands.append("wpa_cli -i" + iface + " terminate")
+				commands.append(("wpa_cli", "wpa_cli", "-i", iface, "terminate"))
+			# ifdown may leave wireless interfaces administratively up.
+			# Force the link down so the adapter state and icon are refreshed correctly.
+			commands.append(("/sbin/ip", "/sbin/ip", "link", "set", "dev", iface, "down"))
 
 		if isinstance(ifaces, (list, tuple)):
 			for iface in ifaces:
@@ -524,13 +575,12 @@ class Network:
 					callback(True)
 				return
 			buildCommands(ifaces)
-		self.deactivateInterfaceConsole.eBatch(commands, self.deactivateInterfaceFinished, (ifaces, callback), debug=True)
+		self._runNetworkBatch(self.deactivateInterfaceConsole, commands, self.deactivateInterfaceFinished, (ifaces, callback), ("/sbin/ifdown", "/sbin/ip"))
 
-	def deactivateInterfaceFinished(self, extra_args):
+	def deactivateInterfaceFinished(self, success, extra_args):
 		(ifaces, callback) = extra_args
-		if not self.deactivateInterfaceConsole.appContainers:
-			if callback is not None:
-				callback(True)
+		if callback is not None:
+			callback(success)
 
 	def activateInterface(self, iface, callback=None):
 		if self.config_ready:
@@ -542,13 +592,12 @@ class Network:
 			return
 		commands = []
 		commands.append(("/sbin/ifup", "/sbin/ifup", iface))
-		self.activateInterfaceConsole.eBatch(commands, self.activateInterfaceFinished, callback, debug=True)
+		self._runNetworkBatch(self.activateInterfaceConsole, commands, self.activateInterfaceFinished, callback, ("/sbin/ifup",))
 
-	def activateInterfaceFinished(self, extra_args):
+	def activateInterfaceFinished(self, success, extra_args):
 		callback = extra_args
-		if not self.activateInterfaceConsole.appContainers:
-			if callback is not None:
-				callback(True)
+		if callback is not None:
+			callback(success)
 
 	def sysfsPath(self, iface):
 		return '/sys/class/net/' + iface

@@ -1,5 +1,4 @@
 # -*- coding: utf-8 -*-
-# shamelessly copied from pliExpertInfo (Vali, Mirakels, Littlesat)
 
 from enigma import iServiceInformation, iPlayableService, eDVBCI_UI
 from Components.Converter.Converter import Converter

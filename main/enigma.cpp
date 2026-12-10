@@ -1,4 +1,5 @@
 #include <unistd.h>
+#include <fstream>
 #include <fcntl.h>
 #include <stdio.h>
 #include <sys/types.h>
@@ -15,6 +16,7 @@
 #include <lib/base/e2avahi.h>
 #include <lib/base/ebase.h>
 #include <lib/base/eenv.h>
+#include <lib/base/esimpleconfig.h>
 #include <lib/base/eerror.h>
 #include <lib/base/init.h>
 #include <lib/base/init_num.h>
@@ -38,6 +40,15 @@
 
 #include "bsod.h"
 #include "version_info.h"
+
+#include <string>
+
+#ifdef HAVE_EGL
+#include <lib/gdi/egl/gegldc.h>
+#include <EGL/egl.h>
+#include <GLES2/gl2.h>
+#include <lib/gdi/egl/gles_version.h>
+#endif
 
 #ifdef OBJECT_DEBUG
 int object_total_remaining;
@@ -138,6 +149,34 @@ public:
 		e2avahi_close();
 	}
 };
+
+bool replace(std::string& str, const std::string& from, const std::string& to)
+{
+	size_t start_pos = str.find(from);
+	if (start_pos == std::string::npos)
+		return false;
+	str.replace(start_pos, from.length(), to);
+	return true;
+}
+
+static const std::string getConfigCurrentSpinner(const char* key)
+{
+	auto value = eSimpleConfig::getString(key);
+
+	// Convert the configured skin.xml path to that skin's spinner directory.
+	if (!value.empty())
+	{
+		replace(value, "skin.xml", "spinner");
+		std::string png_location = eEnv::resolve("${datadir}/enigma2/" + value + "/wait1.png");
+		std::ifstream png(png_location.c_str());
+		if (png.good())
+		{
+			png.close();
+			return value;
+		}
+	}
+	return "skin_default/spinner"; // Fall back to the OpenPLi default skin spinner.
+}
 
 int exit_code;
 
@@ -261,36 +300,47 @@ int main(int argc, char **argv)
 	dsk_lcd.setRedrawTask(main);
 
 
-	eDebug("[MAIN] Loading spinners...");
+	std::string active_skin = getConfigCurrentSpinner("config.skin.primary_skin");
+	std::string spinnerPosition = eSimpleConfig::getString("config.misc.spinnerPosition", "25,25");
+	int spinnerPositionX, spinnerPositionY;
+	if (sscanf(spinnerPosition.c_str(), "%d,%d", &spinnerPositionX, &spinnerPositionY) != 2)
+		spinnerPositionX = spinnerPositionY = 25;
 
+	eDebug("[MAIN] Loading spinners...");
 	{
-		int i;
 #define MAX_SPINNER 64
+		int i = 0;
+		std::string skinpath = "${datadir}/enigma2/" + active_skin;
+		std::string defpath = "${datadir}/enigma2/skin_default/spinner";
+		bool def = (skinpath.compare(defpath) == 0);
 		ePtr<gPixmap> wait[MAX_SPINNER];
-		for (i=0; i<MAX_SPINNER; ++i)
+		while (i < MAX_SPINNER)
 		{
 			char filename[64] = {};
 			std::string rfilename;
-			snprintf(filename, sizeof(filename), "${datadir}/enigma2/skin_default/spinner/wait%d.png", i + 1);
+			snprintf(filename, sizeof(filename), "%s/wait%d.png", skinpath.c_str(), i + 1);
 			rfilename = eEnv::resolve(filename);
+			loadPNG(wait[i], rfilename.c_str());
 
-			if (::access(rfilename.c_str(), R_OK) < 0)
-				break;
-
-			loadImage(wait[i], rfilename.c_str());
 			if (!wait[i])
 			{
-				eDebug("[MAIN] failed to load %s: %m", rfilename.c_str());
+				// If the skin has no first frame, retry the default spinner once.
+				if (i == 0 && !def)
+				{
+					def = true;
+					skinpath = defpath;
+					continue;
+				}
 				break;
 			}
+			i++;
 		}
-		eDebug("[MAIN] found %d spinner!", i);
-		if (i)
-			my_dc->setSpinner(eRect(ePoint(100, 100), wait[0]->size()), wait, i);
+		eDebug("[MAIN] Found %d spinners.", i);
+		if (i == 0)
+			my_dc->setSpinner(eRect(spinnerPositionX, spinnerPositionY, 0, 0), wait, 1);
 		else
-			my_dc->setSpinner(eRect(100, 100, 0, 0), wait, 1);
+			my_dc->setSpinner(eRect(ePoint(spinnerPositionX, spinnerPositionY), wait[0]->size()), wait, i);
 	}
-
 	gRC::getInstance()->setSpinnerDC(my_dc);
 
 	eRCInput::getInstance()->keyEvent.connect(sigc::ptr_fun(&keyEvent));
@@ -405,5 +455,69 @@ void dump_malloc_stats(void)
 #endif
 #else
 	eDebug("MALLOC: info not exposed");
+#endif
+}
+
+/* ------------------------------------------------------------------ */
+/* EGL / GLES version reporting for the About screen                   */
+/* ------------------------------------------------------------------ */
+/* These return the strings gEGLDC::tryInitEGL() captured on the       */
+/* render thread at the moment it first made the EGL context current.  */
+/*                                                                     */
+/* Live-querying EGL/GL from THIS thread (the main/eInit thread) does  */
+/* not work on the EGL backend: EGL contexts are bound per-thread and  */
+/* the main thread never has one current, so glGetString(GL_VERSION)  */
+/* returns NULL there; eglQueryString(EGL_NO_DISPLAY, EGL_VERSION) is  */
+/* also rejected by several closed-source drivers, and calling        */
+/* eglGetDisplay(EGL_DEFAULT_DISPLAY) from a second thread while the   */
+/* render thread already owns the display is at best a no-op and at    */
+/* worst returns a handle the driver refuses to answer queries against. */
+/*                                                                     */
+/* gles_version.h's globals are populated exactly once, by             */
+/* gEGLDC::tryInitEGL() (gegldc.cpp) immediately after a successful    */
+/* eglMakeCurrent() on the render thread, and never change after that  */
+/* - safe to read from any thread.                                     */
+/*                                                                     */
+/* In a non-EGL build (HAVE_EGL undefined) the same globals exist but  */
+/* are never populated, so these functions return an empty string and  */
+/* About.py simply omits the "EGL/GLES:" line - unchanged behaviour    */
+/* from before this fix.                                               */
+/* ------------------------------------------------------------------ */
+
+const char *getEGLVersionString()
+{
+#ifdef HAVE_EGL
+	return gles::eglVersionString.c_str();
+#else
+	return "";
+#endif
+}
+
+bool eglOsdRectSupported()
+{
+#ifdef HAVE_EGL
+	return gEGLDC::getInstance() != nullptr;
+#else
+	return false;
+#endif
+}
+
+void eglSetOsdRect(int left, int top, int width, int height)
+{
+#ifdef HAVE_EGL
+	gEGLDC *dc=gEGLDC::getInstance();
+	if (!dc) return;
+	dc->setOsdRect(left,top,width,height);
+	eWidgetDesktop *desktop=getDesktop(0);
+	if (desktop) desktop->invalidate(gRegion(eRect(ePoint(0,0),desktop->size())));
+#endif
+}
+
+const char *getGLESVersionString()
+{
+#ifdef HAVE_EGL
+	return gles::glesVersionString.c_str();
+#else
+	return "";
 #endif
 }

@@ -4,7 +4,8 @@ import Screens.InfoBar
 from Components.config import config, ConfigClock
 from Components.Pixmap import Pixmap
 from Components.Label import Label
-from Components.EpgList import EPGList, EPG_TYPE_SINGLE, EPG_TYPE_SIMILAR, EPG_TYPE_MULTI, EPG_TYPE_PARTIAL
+from Components.EpgList import EPGList, EPG_TYPE_SINGLE, EPG_TYPE_SIMILAR, EPG_TYPE_MULTI, EPG_TYPE_PARTIAL, EPG_TYPE_GRAPH
+from Components.EpgListGrid import EPGListGrid
 from Components.ActionMap import ActionMap, HelpableActionMap
 from Screens.HelpMenu import HelpableScreen
 from Components.UsageConfig import preferredTimerPath
@@ -744,3 +745,110 @@ class EPGSelection(Screen, HelpableScreen):
 		if self.type == EPG_TYPE_SINGLE and "key_play" in self:
 			self.setupKeyPlayButtonDisplay(begin, serviceref)
 		self["list"].l.invalidate()
+
+
+class EPGSelectionGrid(EPGSelection):
+    """Graphical EPG screen backed by the Python MultiContent grid list."""
+
+    def __init__(self, session, services=None, zapFunc=None, eventid=None,
+                 bouquetChangeCB=None, serviceChangeCB=None, parent=None, **kwargs):
+        # Reuse OpenPLi's timer, event-view and zap handling.
+        EPGSelection.__init__(
+            self, session, services, zapFunc, eventid,
+            bouquetChangeCB, serviceChangeCB, parent
+        )
+        self.type = EPG_TYPE_GRAPH
+        self.isGrid = True
+        self.skinName = ["EPGSelectionGrid", "EPGSelectionMulti"]
+        self.setTitle(_("Graphical EPG"))
+        self["list"] = EPGListGrid(
+            selChangedCB=self.onSelectionChanged,
+            timer=session.nav.RecordTimer
+        )
+        self["GridActions"] = ActionMap(
+            ["EPGSelectActions"],
+            {
+                "left": self.leftPressed,
+                "right": self.rightPressed,
+                "nextBouquet": self.nextTimePage,
+                "prevBouquet": self.prevTimePage,
+            },
+            -1
+        )
+
+    def onCreate(self):
+        epg_list = self["list"]
+        epg_list.recalcEntrySize()
+        stime = self.ask_time if self.ask_time != -1 else None
+        epg_list.fillGraphEPG(self.services, stime)
+        current_service = (
+            Screens.InfoBar.InfoBar.instance
+            and Screens.InfoBar.InfoBar.instance.servicelist.getCurrentSelection()
+            or self.session.nav.getCurrentlyPlayingServiceOrGroup()
+        )
+        epg_list.moveToService(current_service)
+
+    def leftPressed(self):
+        self["list"].moveEvent(-1)
+
+    def rightPressed(self):
+        self["list"].moveEvent(1)
+
+    def nextTimePage(self):
+        self["list"].movePage(1)
+
+    def prevTimePage(self):
+        self["list"].movePage(-1)
+
+    def setEpoch(self, epoch):
+        self["list"].setEpoch(epoch)
+
+    def getTimeBase(self):
+        return self["list"].getTimeBase()
+
+    def getTimeEpoch(self):
+        return self["list"].getTimeEpoch()
+
+    def setServices(self, services):
+        self.services = services
+        self.onCreate()
+
+    def moveToService(self, serviceref):
+        self["list"].moveToService(serviceref)
+
+    def moveToEvent(self, eventid):
+        epg_list = self["list"]
+        row = epg_list.l.getCurrentSelection()
+        if row and row[2]:
+            for index, event in enumerate(row[2]):
+                if event[0] == eventid:
+                    epg_list.cur_event = index
+                    epg_list.selectionChanged()
+                    if epg_list.instance is not None:
+                        epg_list.instance.invalidate()
+                    break
+
+    def setCurrentService(self, serviceref):
+        self.moveToService(serviceref)
+
+    def setTimeline(self, timestamp):
+        self.ask_time = int(timestamp)
+        self["list"]._focus_time = self.ask_time
+        self["list"].fillGraphEPG(None, self.ask_time)
+
+    def refreshGrid(self):
+        self["list"].fillGraphEPG(None)
+
+    def reload(self):
+        self.refreshGrid()
+
+    def setMode(self, *args, **kwargs):
+        # The initial OpenPLi grid has one text-based mode.
+        return None
+
+    def setEPGType(self, *args, **kwargs):
+        # Compatibility entry point used by some EPG plugins.
+        return None
+
+    def isGridMode(self):
+        return True

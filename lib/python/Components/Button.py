@@ -11,6 +11,10 @@ class Button(VariableText, GUIComponent):
 		self.setText(text)
 		self.onClick = onClick
 
+	@property
+	def boolean(self):
+		return bool(self.text)
+
 	def push(self):
 		for x in self.onClick:
 			x()

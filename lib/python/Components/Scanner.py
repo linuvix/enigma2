@@ -5,37 +5,75 @@ import os
 from mimetypes import guess_type, add_type
 
 
+_MIMETYPE_EXTENSIONS = (
+	("audio/dts", ".dts"),
+	("audio/x-wav", ".wave"),
+	("audio/x-wav", ".wv"),
+	("audio/mpeg", ".m2a"),
+	("audio/x-matroska", ".mka"),
+	("audio/x-aac", ".aac"),
+	("audio/x-monkeys-audio", ".ape"),
+	("audio/mp4", ".alac"),
+	("audio/amr", ".amr"),
+	("audio/midi", ".mid"),
+	("video/x-dvd-iso", ".iso"),
+	("video/x-dvd-iso", ".img"),
+	("video/x-dvd-iso", ".nrg"),
+	("video/dvd", ".vob"),
+	("video/avi", ".avi"),
+	("video/divx", ".divx"),
+	("video/x-mpeg", ".dat"),
+	("video/x-ms-asf", ".asf"),
+	("video/3gpp", ".3gp"),
+	("video/3gpp2", ".3g2"),
+	("application/vnd.rn-realmedia", ".rm"),
+	("application/vnd.rn-realmedia-vbr", ".rmvb"),
+	("video/ogg", ".ogm"),
+	("video/mp2t", ".m2ts"),
+	("video/mts", ".mts"),
+	("video/mp2t", ".ts"),
+	("application/x-debian-package", ".ipk"),
+	("application/x-dream-image", ".nfi"),
+	("video/mpeg", ".pva"),
+	("video/mpeg", ".wtv"),
+	("audio/mpeg", ".mp3"),
+	("audio/x-wav", ".wav"),
+	("audio/ogg", ".oga"),
+	("audio/ogg", ".ogg"),
+	("audio/flac", ".flac"),
+	("audio/mp4", ".m4a"),
+	("audio/mpeg", ".mp2"),
+	("audio/x-ms-wma", ".wma"),
+	("audio/ac3", ".ac3"),
+	("audio/basic", ".au"),
+	("image/jpeg", ".jpg"),
+	("image/png", ".png"),
+	("image/gif", ".gif"),
+	("image/bmp", ".bmp"),
+	("image/jpeg", ".jpeg"),
+	("image/jpeg", ".jpe"),
+	("image/svg+xml", ".svg"),
+	("video/mpeg", ".mpg"),
+	("video/mp4", ".m4v"),
+	("video/x-matroska", ".mkv"),
+	("video/x-flv", ".flv"),
+	("video/mp4", ".mp4"),
+	("video/quicktime", ".mov"),
+	("video/x-ms-wmv", ".wmv"),
+	("video/mpeg", ".mpeg"),
+	("video/mpeg", ".mpe"),
+	("video/ogg", ".ogv"),
+	("video/webm", ".webm")
+)
+_mimetypes_registered = False
+
+
 def getType(file):
-	add_type("audio/dts", ".dts")
-	add_type("audio/x-wav", ".wave")
-	add_type("audio/x-wav", ".wv")
-	add_type("audio/mpeg", ".m2a")
-	add_type("audio/x-matroska", ".mka")
-	add_type("audio/x-aac", ".aac")
-	add_type("audio/x-monkeys-audio", ".ape")
-	add_type("audio/mp4", ".alac")
-	add_type("audio/amr", ".amr")
-	add_type("audio/midi", ".mid")
-	add_type("video/x-dvd-iso", ".iso")
-	add_type("video/x-dvd-iso", ".img")
-	add_type("video/x-dvd-iso", ".nrg")
-	add_type("video/dvd", ".vob")
-	add_type("video/avi", ".avi")
-	add_type("video/divx", ".divx")
-	add_type("video/x-mpeg", ".dat")
-	add_type("video/x-ms-asf", ".asf")
-	add_type("video/3gpp", ".3gp")
-	add_type("video/3gpp2", ".3g2")
-	add_type("application/vnd.rn-realmedia", ".rm")
-	add_type("application/vnd.rn-realmedia-vbr", ".rmvb")
-	add_type("video/ogg", ".ogm")
-	add_type("video/mp2t", ".m2ts")
-	add_type("video/mts", ".mts")
-	add_type("video/mp2t", ".ts")
-	add_type("application/x-debian-package", ".ipk")
-	add_type("application/x-dream-image", ".nfi")
-	add_type("video/mpeg", ".pva")
-	add_type("video/mpeg", ".wtv")
+	global _mimetypes_registered
+	if not _mimetypes_registered:
+		for mimetype, extension in _MIMETYPE_EXTENSIONS:
+			add_type(mimetype, extension)
+		_mimetypes_registered = True
 
 	(type, _) = guess_type(file)
 	if type is None:
@@ -56,10 +94,10 @@ def getType(file):
 
 
 class Scanner:
-	def __init__(self, name, mimetypes=[], paths_to_scan=[], description="", openfnc=None):
-		self.mimetypes = mimetypes
+	def __init__(self, name, mimetypes=None, paths_to_scan=None, description="", openfnc=None):
+		self.mimetypes = [] if mimetypes is None else mimetypes
 		self.name = name
-		self.paths_to_scan = paths_to_scan
+		self.paths_to_scan = [] if paths_to_scan is None else paths_to_scan
 		self.description = description
 		self.openfnc = openfnc
 

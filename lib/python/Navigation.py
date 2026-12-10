@@ -92,7 +92,7 @@ class Navigation:
 		return self.__prevWakeupTime
 
 	def dispatchEvent(self, i):
-		for x in self.event:
+		for x in tuple(self.event):
 			x(i)
 		if i == iPlayableService.evEnd:
 			if not self.skipServiceReferenceReset:
@@ -103,7 +103,7 @@ class Navigation:
 
 	def dispatchRecordEvent(self, rec_service, event):
 #		print "[Navigation] record_event", rec_service, event
-		for x in self.record_event:
+		for x in tuple(self.record_event):
 			x(rec_service, event)
 
 	def restartService(self):

@@ -111,13 +111,13 @@ class ServiceName(Converter):
 
 	def getName(self, ref, info):
 		sref = hasattr(self.source, "serviceref") and self.source.serviceref
-		name = (ref and info.getName(ref)) or (sref and (self.source.info and self.source.info.getName(sref)) or sref.getName())
+		name = (ref and info.getName(ref)) or (sref and (self.source.info and self.source.info.getName(sref)) or sref.getName()) or ""
 		if not name:
 			if not ref:
 				name = info.getName()
 
 		return name.replace('\xc2\x86', '').replace('\xc2\x87', '').replace('_', ' ')
-	
+
 	def getNumber(self):
 		numservice = hasattr(self.source, "serviceref") and self.source.serviceref
 		cnannelNumInt = numservice and numservice.getChannelNum() or 0
@@ -144,7 +144,7 @@ class ServiceName(Converter):
 			tp_data = info.getInfoObject(iServiceInformation.sTransponderData)
 		else:
 			tp_data = sref and self.source.info.getInfoObject(sref, iServiceInformation.sTransponderData)
-			
+
 
 		if tp_data is not None:
 			try:
@@ -156,19 +156,19 @@ class ServiceName(Converter):
 			except:
 				pass
 		return orbitalpos, tp_data
-	
+
 	def getServiceSystem(self, ref, info, feraw):
 		if ref:
 			sref = info.getInfoObject(ref, iServiceInformation.sServiceref)
 		else:
 			sref = info.getInfoObject(iServiceInformation.sServiceref)
-		
+
 		if not sref:
 			sref = ref.toString()
-			
+
 		if sref and "%3a//" in sref:
 			return "IPTV"
-			
+
 		fedata = ConvertToHumanReadable(feraw)
 
 		return fedata.get("system") or ""
