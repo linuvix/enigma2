@@ -2424,6 +2424,7 @@ class InfoBarExtensions:
 				"extensions": (self.showExtensionSelection, _("Show extensions...")),
 		}, prio=1, description=_("Extension Actions"))  # Lower priority.
 		self.addExtension(extension=self.getOScamInfo, type=InfoBarExtensions.EXTENSION_LIST)
+		self.addExtension((lambda: _("Dmxcsa Module"), self.openDmxcsaSetup, lambda: True))
 
 	def getOSname(self):
 		return _("OScam/Ncam Info")
@@ -2496,6 +2497,10 @@ class InfoBarExtensions:
 	def openOScamInfo(self):
 		from Screens.OScamInfo import OscamInfoMenu
 		self.session.open(OscamInfoMenu)
+
+	def openDmxcsaSetup(self):
+		from Screens.DmxcsaSetup import DmxcsaSetup
+		self.session.open(DmxcsaSetup)
 
 
 from Tools.BoundFunction import boundFunction
