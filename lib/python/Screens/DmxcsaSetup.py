@@ -24,7 +24,7 @@ class DmxcsaSetup(Screen):
 		details_font = int(18 * scale)
 		margin = int(15 * scale)
 		return """
-		<screen name="DmxcsaSetup" position="center,center" size="%d,%d" title="dmxcsa">
+		<screen name="DmxcsaSetup" position="center,center" size="%d,%d" title="Dmxcsa Module">
 			<ePixmap pixmap="buttons/red.png" position="0,0" size="%d,%d" alphatest="on" />
 			<ePixmap pixmap="buttons/green.png" position="%d,0" size="%d,%d" alphatest="on" />
 			<widget source="key_red" render="Label" position="0,0" zPosition="1" size="%d,%d" font="Regular;%d" halign="center" valign="center" backgroundColor="#9f1313" transparent="1" />
@@ -41,7 +41,7 @@ class DmxcsaSetup(Screen):
 	def __init__(self, session):
 		self.skin = self.buildSkin(getDesktop(0).size().width(), getDesktop(0).size().height())
 		Screen.__init__(self, session)
-		self.setTitle(_("dmxcsa module"))
+		self.setTitle(_("Dmxcsa Module"))
 		self["key_red"] = StaticText(_("Close"))
 		self["key_green"] = StaticText()
 		self["status"] = Label()
