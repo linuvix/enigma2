@@ -5,22 +5,41 @@ from Components.ActionMap import ActionMap
 from Components.Label import Label
 from Components.Sources.StaticText import StaticText
 from Components.Opkg import OpkgComponent
+from enigma import getDesktop
 
 import os
 
 
 class DmxcsaSetup(Screen):
-	skin = """
-		<screen name="DmxcsaSetup" position="center,center" size="560,260" title="dmxcsa">
-			<ePixmap pixmap="buttons/red.png" position="0,0" size="140,40" alphatest="on" />
-			<ePixmap pixmap="buttons/green.png" position="140,0" size="140,40" alphatest="on" />
-			<widget source="key_red" render="Label" position="0,0" zPosition="1" size="140,40" font="Regular;20" halign="center" valign="center" backgroundColor="#9f1313" transparent="1" />
-			<widget source="key_green" render="Label" position="140,0" zPosition="1" size="140,40" font="Regular;20" halign="center" valign="center" backgroundColor="#1f771f" transparent="1" />
-			<widget name="status" position="15,60" size="530,45" font="Regular;22" />
-			<widget name="details" position="15,115" size="530,100" font="Regular;18" />
-		</screen>"""
+	def buildSkin(self, width, height):
+		# Scale the layout with the output resolution. Keep a sensible minimum
+		# for SD skins and cap the scale so WQHD screens remain readable.
+		scale = max(0.8, min(1.8, height / 720.0))
+		w = int(560 * scale)
+		h = int(260 * scale)
+		button_w = int(140 * scale)
+		button_h = int(40 * scale)
+		font = int(20 * scale)
+		status_font = int(22 * scale)
+		details_font = int(18 * scale)
+		margin = int(15 * scale)
+		return """
+		<screen name="DmxcsaSetup" position="center,center" size="%d,%d" title="dmxcsa">
+			<ePixmap pixmap="buttons/red.png" position="0,0" size="%d,%d" alphatest="on" />
+			<ePixmap pixmap="buttons/green.png" position="%d,0" size="%d,%d" alphatest="on" />
+			<widget source="key_red" render="Label" position="0,0" zPosition="1" size="%d,%d" font="Regular;%d" halign="center" valign="center" backgroundColor="#9f1313" transparent="1" />
+			<widget source="key_green" render="Label" position="%d,0" zPosition="1" size="%d,%d" font="Regular;%d" halign="center" valign="center" backgroundColor="#1f771f" transparent="1" />
+			<widget name="status" position="%d,%d" size="%d,%d" font="Regular;%d" />
+			<widget name="details" position="%d,%d" size="%d,%d" font="Regular;%d" />
+		</screen>""" % (
+			w, h, button_w, button_h, button_w, button_w, button_h,
+			button_w, button_h, font, button_w, button_w, button_h, font,
+			margin, int(60 * scale), w - 2 * margin, int(45 * scale), status_font,
+			margin, int(115 * scale), w - 2 * margin, h - int(130 * scale), details_font
+		)
 
 	def __init__(self, session):
+		self.skin = self.buildSkin(getDesktop(0).size().width(), getDesktop(0).size().height())
 		Screen.__init__(self, session)
 		self.setTitle(_("dmxcsa module"))
 		self["key_red"] = StaticText(_("Close"))
