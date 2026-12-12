@@ -322,7 +322,7 @@ def bestRecordingLocation(candidates):
 		try:
 			stat = os.statvfs(candidate[1])
 			if stat.f_bavail:
-				size = (stat.f_blocks + stat.f_bavail) * stat.f_bsize
+				size = stat.f_bavail * stat.f_frsize
 				if size > biggest:
 					biggest = size
 					path = candidate[1]
