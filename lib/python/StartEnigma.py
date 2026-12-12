@@ -382,12 +382,11 @@ def runScreenTest():
 		if result:
 			enigma.quitMainloop(*result)
 			return
+		if not screensToRun:
+			return
 		screen = screensToRun[0][1]
 		args = screensToRun[0][2:]
-		if screensToRun:
-			session.openWithCallback(boundFunction(runNextScreen, session, screensToRun[1:]), screen, *args)
-		else:
-			session.open(screen, *args)
+		session.openWithCallback(boundFunction(runNextScreen, session, screensToRun[1:]), screen, *args)
 
 	config.misc.epgcache_filename.addNotifier(setEPGCachePath)
 	runNextScreen(session, screensToRun)
