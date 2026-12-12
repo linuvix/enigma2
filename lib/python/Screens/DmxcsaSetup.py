@@ -59,13 +59,17 @@ class DmxcsaSetup(Screen):
 	def refresh(self):
 		installed = self.isInstalled()
 		active = os.path.exists("/proc/dmxcsa") or os.path.exists("/sys/module/dmxcsa")
-		if active:
+		if installed and active:
 			self["status"].setText(_("dmxcsa is installed and active"))
 			self["details"].setText(_("The dmxcsa kernel module is loaded.\nSee /proc/dmxcsa for live module status."))
 			self["key_green"].setText("")
 		elif installed:
 			self["status"].setText(_("dmxcsa is installed but not active"))
 			self["details"].setText(_("The package is installed, but the kernel module is not loaded.\nA reboot may be required after installation."))
+			self["key_green"].setText("")
+		elif active:
+			self["status"].setText(_("dmxcsa module is active"))
+			self["details"].setText(_("The kernel module is loaded, but the package manager does not report dmxcsa as installed."))
 			self["key_green"].setText("")
 		else:
 			self["status"].setText(_("dmxcsa is not installed"))
