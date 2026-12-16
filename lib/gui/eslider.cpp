@@ -1,4 +1,6 @@
 #include <lib/gui/eslider.h>
+#include <climits>
+#include <stdint.h>
 
 eSlider::eSlider(eWidget *parent)
 	:eWidget(parent), m_have_border_color(false), m_have_foreground_color(false), m_have_background_color(false),
@@ -83,6 +85,63 @@ void eSlider::setSliderForegroundColor(const gRGB &color)
 	invalidate();
 }
 
+void eSlider::setForegroundGradient(const gRGB &startcolor, const gRGB &midcolor, const gRGB &endcolor, uint8_t direction, bool alphablend, bool fullColor)
+{
+	m_foreground_gradient_colors = {startcolor, midcolor, endcolor};
+	m_foreground_gradient_direction = direction;
+	m_foreground_gradient_alphablend = alphablend;
+	m_foreground_gradient_fullcolor = fullColor;
+	m_foreground_gradient_set = true;
+	invalidate();
+}
+
+void eSlider::setForegroundGradient(const std::vector<gRGB> &colors, uint8_t direction, bool alphablend, bool fullColor)
+{
+	m_foreground_gradient_colors = colors;
+	m_foreground_gradient_direction = direction;
+	m_foreground_gradient_alphablend = alphablend;
+	m_foreground_gradient_fullcolor = fullColor;
+	m_foreground_gradient_set = true;
+	invalidate();
+}
+
+void eSlider::setBackgroundGradient(const gRGB &startcolor, const gRGB &midcolor, const gRGB &endcolor, uint8_t direction, bool alphablend)
+{
+	m_background_gradient_colors = {startcolor, midcolor, endcolor};
+	m_background_gradient_direction = direction;
+	m_background_gradient_alphablend = alphablend;
+	m_background_gradient_set = true;
+	invalidate();
+}
+
+void eSlider::setBackgroundGradient(const std::vector<gRGB> &colors, uint8_t direction, bool alphablend)
+{
+	m_background_gradient_colors = colors;
+	m_background_gradient_direction = direction;
+	m_background_gradient_alphablend = alphablend;
+	m_background_gradient_set = true;
+	invalidate();
+}
+
+void eSlider::setGradientMode(bool explicitMode)
+{
+	if (m_explicit_gradients != explicitMode)
+	{
+		m_explicit_gradients = explicitMode;
+		invalidate();
+	}
+}
+
+void eSlider::setScrollbarForegroundGradient(const gRGB &startcolor, const gRGB &midcolor, const gRGB &endcolor, uint8_t direction, bool alphablend, bool fullColor)
+{
+	setForegroundGradient(startcolor, midcolor, endcolor, direction, alphablend, fullColor);
+}
+
+void eSlider::setScrollbarBackgroundGradient(const gRGB &startcolor, const gRGB &midcolor, const gRGB &endcolor, uint8_t direction, bool alphablend)
+{
+	setBackgroundGradient(startcolor, midcolor, endcolor, direction, alphablend);
+}
+
 int eSlider::event(int event, void *data, void *data2)
 {
 	switch (event)
@@ -95,29 +154,29 @@ int eSlider::event(int event, void *data, void *data2)
 		getStyle(style);
 		/* paint background */
 		int cornerRadius = getCornerRadius();
-		if(!cornerRadius) // don't call eWidget paint if radius or gradient
+		if(!cornerRadius && !m_background_gradient_set) // don't call eWidget paint if radius or gradient
 			eWidget::event(evtPaint, data, data2);
 
 		gPainter &painter = *(gPainter*)data2;
 
 		bool drawborder = m_border_width;
-
+		const uint8_t legacyGradientDirection = m_orientation == orHorizontal ? eWidget::GRADIENT_HORIZONTAL : eWidget::GRADIENT_VERTICAL;
 
 		if (m_backgroundpixmap)
 		{
 			if (cornerRadius)
 				painter.setRadius(cornerRadius, getCornerRadiusEdges());
 			painter.blit(m_backgroundpixmap, ePoint(0, 0), eRect(), isTransparent() ? gPainter::BT_ALPHABLEND : 0);
-		} else if(m_have_background_color && !cornerRadius) {
+		} else if(m_have_background_color && !cornerRadius && !m_background_gradient_set) {
 			painter.setBackgroundColor(m_background_color);
 			painter.clear();
 		}
 
-		if(cornerRadius)
+		if(cornerRadius || m_background_gradient_set)
 		{
 			if(m_have_background_color) {
 				painter.setBackgroundColor(m_background_color);
-			} 
+			}
 			painter.setRadius(cornerRadius, getCornerRadiusEdges());
 
 			if (drawborder)
@@ -130,12 +189,27 @@ int eSlider::event(int event, void *data, void *data2)
 					painter.setBackgroundColor(color);
 				}
 				painter.drawRectangle(eRect(ePoint(0, 0), size()));
- 				painter.setBackgroundColor((m_have_background_color) ? m_background_color : gRGB(0, 0, 0));
+				if(m_background_gradient_set) {
+					const uint8_t gradientDirection = m_explicit_gradients ? m_background_gradient_direction : legacyGradientDirection;
+					painter.setGradient(m_background_gradient_colors, gradientDirection, m_background_gradient_alphablend, 0);
+				}
+				else
+					painter.setBackgroundColor(m_have_background_color ? m_background_color : gRGB(0, 0, 0));
 				painter.setRadius(cornerRadius, getCornerRadiusEdges());
 				painter.drawRectangle(eRect(m_border_width, m_border_width, size().width() - m_border_width * 2, size().height() - m_border_width * 2));
 				drawborder = false;
 			}
 			else {
+				if (m_background_gradient_set)
+				{
+					const uint8_t gradientDirection = m_explicit_gradients ? m_background_gradient_direction : legacyGradientDirection;
+					painter.setGradient(m_background_gradient_colors, gradientDirection, m_background_gradient_alphablend, 0);
+				}
+				else if (m_have_background_color)
+					painter.setBackgroundColor(m_background_color);
+				else
+					style->setStyle(painter, eWindowStyle::styleLabel);
+				painter.setRadius(cornerRadius, getCornerRadiusEdges());
 				painter.drawRectangle(eRect(ePoint(0, 0), size()));
 			}
 		}
@@ -144,11 +218,23 @@ int eSlider::event(int event, void *data, void *data2)
 
 		if (!m_pixmap)
 		{
-			if (cornerRadius)
+			if (cornerRadius || m_foreground_gradient_set)
 			{
-				if (m_have_foreground_color)
-					painter.setBackgroundColor(m_foreground_color);
-				painter.setRadius(cornerRadius, getCornerRadiusEdges());
+				if (m_foreground_gradient_set)
+				{
+					const uint8_t gradientDirection = m_explicit_gradients ? m_foreground_gradient_direction : legacyGradientDirection;
+					const int gradientSize = m_explicit_gradients
+						? (gradientDirection == eWidget::GRADIENT_VERTICAL ? s.height() : s.width()) - m_border_width * 2
+						: (m_orientation == orHorizontal ? m_currently_filled.extends.size().height() : m_currently_filled.extends.size().width());
+					painter.setGradient(m_foreground_gradient_colors, gradientDirection, m_foreground_gradient_alphablend, m_foreground_gradient_fullcolor ? 0 : gradientSize);
+				}
+				else
+				{
+					if (m_have_foreground_color)
+						painter.setBackgroundColor(m_foreground_color);
+				}
+				if (cornerRadius)
+					painter.setRadius(cornerRadius, getCornerRadiusEdges());
 				eRect rect = eRect(m_currently_filled.extends);
 				if (m_orientation == orHorizontal)
 					rect.setHeight(size().height()-m_border_width*2);
@@ -166,65 +252,94 @@ int eSlider::event(int event, void *data, void *data2)
 			}
 		}
 		else {
-
 			if (cornerRadius)
 				painter.setRadius(cornerRadius, getCornerRadiusEdges());
 			painter.blit(m_pixmap, ePoint(0, 0), m_currently_filled.extends, isTransparent() ? gPainter::BT_ALPHABLEND : 0);
 		}
-        // border
-        if(drawborder) {
-		    if (m_have_sliderborder_color)
-			    painter.setForegroundColor(m_sliderborder_color);
-		    else if (m_have_border_color)
-			    painter.setForegroundColor(m_border_color);
+		// border
+		if(drawborder) {
+			if (m_have_sliderborder_color)
+				painter.setForegroundColor(m_sliderborder_color);
+			else if (m_have_border_color)
+				painter.setForegroundColor(m_border_color);
 
-		    int border_width;
-		    if(m_have_sliderborder_width)
-			    border_width = m_sliderborder_width;
-		    else
-			    border_width = m_border_width;
-		    painter.fill(eRect(0, 0, s.width(), border_width));
-		    painter.fill(eRect(0, border_width, border_width, s.height() - border_width));
-		    painter.fill(eRect(border_width, s.height() - border_width, s.width() - border_width, border_width));
-            painter.fill(eRect(s.width() - border_width, border_width, border_width, s.height() - border_width));
+			int border_width;
+			if(m_have_sliderborder_width)
+				border_width = m_sliderborder_width;
+			else
+				border_width = m_border_width;
+			painter.fill(eRect(0, 0, s.width(), border_width));
+			painter.fill(eRect(0, border_width, border_width, s.height() - border_width));
+			painter.fill(eRect(border_width, s.height() - border_width, s.width() - border_width, border_width));
+			painter.fill(eRect(s.width() - border_width, border_width, border_width, s.height() - border_width));
 		}
 
 		return 0;
 	}
 	case evtChangedSlider:
 	{
-		int num_pix = 0, start_pix = 0;
 		gRegion old_currently_filled = m_currently_filled;
 
-		int pixsize = (m_orientation == orHorizontal) ? size().width() : size().height();
+		// Calculate the fill area inside the border.  The old code used the
+		// progress-axis size for both rectangle dimensions, which made the
+		// invalidation region much larger than a non-square slider.
+		const int width = size().width();
+		const int height = size().height();
+		const int maxBorder = (width < height ? width : height) / 2;
+		const int borderWidth = m_border_width < 0 ? 0 : (m_border_width > maxBorder ? maxBorder : m_border_width);
+		const int pixsize = (m_orientation == orHorizontal ? width : height) - borderWidth * 2;
+		const int crossSize = (m_orientation == orHorizontal ? height : width) - borderWidth * 2;
 
-		if (m_min < m_max)
+		int64_t startResult = 0;
+		int64_t numResult = 0;
+		if (m_min < m_max && pixsize > 0)
 		{
-			int val_range = m_max - m_min;
-			num_pix = (pixsize * (m_value - m_start) + val_range - 1) / val_range; /* properly round up */
-			start_pix = (pixsize * m_start + val_range - 1) / val_range;
+			const int64_t valRange = (int64_t)m_max - m_min;
+			auto ceilDivide = [](int64_t numerator, int64_t denominator) -> int64_t
+			{
+				int64_t quotient = numerator / denominator;
+				if (numerator % denominator > 0)
+					++quotient;
+				return quotient;
+			};
+			// The product fits in int64_t: both factors are bounded by the
+			// full range of int and the positive widget pixel dimension.
+			startResult = ceilDivide((int64_t)pixsize * ((int64_t)m_start - m_min), valRange);
+			numResult = ceilDivide((int64_t)pixsize * ((int64_t)m_value - m_start), valRange);
+			if (numResult < 0)
+				numResult = 0;
 
 			if (m_orientation_swapped)
-				start_pix = pixsize - num_pix - start_pix;
+			{
+				const int64_t reversed = (int64_t)pixsize - numResult;
+				if ((startResult > 0 && reversed < INT64_MIN + startResult) ||
+					(startResult < 0 && reversed > INT64_MAX + startResult))
+					startResult = startResult > 0 ? INT64_MIN : INT64_MAX;
+				else
+					startResult = reversed - startResult;
+			}
 		}
 
-		if  (start_pix < 0)
-		{
-			num_pix += start_pix;
-			start_pix = 0;
-		}
-
-		if (num_pix < 0)
-			num_pix = 0;
+		// Clip both ends without adding two potentially large values.
+		if (startResult < 0)
+			startResult = 0;
+		if (startResult > pixsize)
+			startResult = pixsize;
+		if (numResult < 0)
+			numResult = 0;
+		if (numResult > pixsize - startResult)
+			numResult = pixsize - startResult;
+		const int startPix = (int)startResult;
+		const int numPix = (int)numResult;
 
 		if (m_orientation == orHorizontal)
-			m_currently_filled = eRect(start_pix + m_border_width, m_border_width, num_pix, pixsize);
+			m_currently_filled = eRect(startPix + borderWidth, borderWidth, numPix, crossSize);
 		else
-			m_currently_filled = eRect(m_border_width, start_pix + m_border_width, pixsize, num_pix);
+			m_currently_filled = eRect(borderWidth, startPix + borderWidth, crossSize, numPix);
 
 		const int cornerRadius = getCornerRadius();
 
-		if (cornerRadius)
+		if (cornerRadius || (m_explicit_gradients && m_foreground_gradient_set && m_foreground_gradient_fullcolor))
 		{
 			invalidate(old_currently_filled);
 			invalidate(m_currently_filled);
@@ -250,10 +365,11 @@ void eSlider::setValue(int value)
 	event(evtChangedSlider);
 }
 
-void eSlider::setStartEnd(int start, int end)
+void eSlider::setStartEnd(int start, int end, bool pixel)
 {
 	m_value = end;
 	m_start = start;
+	m_pixel_mode = pixel;
 	event(evtChangedSlider);
 }
 

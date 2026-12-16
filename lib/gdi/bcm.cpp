@@ -49,6 +49,12 @@ int bcm_accel_init(void)
 	/* hardware doesn't allow us to detect whether the opcode is working */
 	supportblendingflags = false;
 #endif
+#ifdef FORCE_ALPHABLENDING_ACCELERATION
+	/* Some Broadcom drivers reject the capability probe even though the
+	 * hardware supports blending. The platform build option explicitly
+	 * overrides that unreliable probe. */
+	supportblendingflags = true;
+#endif
 	return 0;
 }
 
@@ -86,12 +92,11 @@ bool bcm_accel_has_alphablending()
 
 int bcm_accel_accumulate()
 {
-#ifdef SUPPORT_ACCUMULATED_ACCELERATION_OPERATIONS
-	accumulateoperations = true;
-	return 0;
-#else
+	/* Do not defer operations: bcm_accel_blit() must know whether each
+	 * ioctl succeeded so gPixmap can fall back to software rendering.
+	 * A failed batched ioctl is reported only at sync time, after the
+	 * caller has already skipped that fallback. */
 	return -1;
-#endif
 }
 
 int bcm_accel_sync()
@@ -109,7 +114,7 @@ int bcm_accel_sync()
 	return retval;
 }
 
-void bcm_accel_blit(
+bool bcm_accel_blit(
 		int src_addr, int src_width, int src_height, int src_stride, int src_format,
 		int dst_addr, int dst_width, int dst_height, int dst_stride,
 		int src_x, int src_y, int width, int height,
@@ -177,7 +182,21 @@ void bcm_accel_blit(
 
 	C(0x77);  // do it
 
-	if (!accumulateoperations) exec_list();
+	if (accumulateoperations)
+		return true; /* deferred until bcm_accel_sync(), result not known yet */
+
+	if (!exec_list())
+		return true;
+
+	if (supportblendingflags && flags)
+	{
+		/* The driver rejected (or the hardware failed) the blit with blend
+		 * flags. Disable hardware alpha blending and let the caller redraw
+		 * this operation in software instead of leaving stale graphics. */
+		eDebug("[bcm] blit with blend flags failed, disabling hw alphablending");
+		supportblendingflags = false;
+	}
+	return false;
 }
 
 void bcm_accel_fill(

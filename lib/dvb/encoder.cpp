@@ -1,4 +1,6 @@
 #include <sys/select.h>
+#include <errno.h>
+#include <sstream>
 #include <unistd.h>
 #include <string.h>
 #include <sys/types.h>
@@ -15,6 +17,138 @@
 #include <lib/dvb/encoder.h>
 #include <lib/dvb/pmt.h>
 #include <lib/service/service.h>
+#include <lib/service/servicehdmi.h>
+#include <gst/gst.h>
+
+
+#ifndef DREAMSOURCE_PIPE_SIZE
+#define DREAMSOURCE_PIPE_SIZE (1024 * 1024)
+#endif
+
+namespace {
+
+static const int dreamsource_input_mode_hdmi_in = 1;
+
+static bool dreamsource_backend_available()
+{
+	return access("/dev/venc0", R_OK | W_OK) == 0 &&
+		access("/dev/aenc0", R_OK | W_OK) == 0;
+}
+
+static bool dreamsource_create_pipe(int fds[2])
+{
+	if (pipe(fds) < 0)
+		return false;
+	int flags = fcntl(fds[0], F_GETFD);
+	if (flags >= 0)
+		fcntl(fds[0], F_SETFD, flags | FD_CLOEXEC);
+	flags = fcntl(fds[1], F_GETFD);
+	if (flags >= 0)
+		fcntl(fds[1], F_SETFD, flags | FD_CLOEXEC);
+#ifdef F_SETPIPE_SZ
+	if (fcntl(fds[1], F_SETPIPE_SZ, DREAMSOURCE_PIPE_SIZE) < 0)
+		eDebug("[eEncoder][Dreamsource] pipe size unchanged: errno=%d (%s)", errno, strerror(errno));
+#endif
+	return true;
+}
+
+static bool dreamsource_have_factory(const char *name)
+{
+	GstElementFactory *factory = gst_element_factory_find(name);
+	if (!factory)
+	{
+		eWarning("[eEncoder][Dreamsource] required GStreamer element '%s' is unavailable", name);
+		return false;
+	}
+	gst_object_unref(factory);
+	return true;
+}
+
+static bool dreamsource_gstreamer_ready()
+{
+	GError *error = NULL;
+	if (!gst_init_check(NULL, NULL, &error))
+	{
+		eWarning("[eEncoder][Dreamsource] GStreamer initialization failed: %s",
+			error ? error->message : "unknown error");
+		if (error)
+			g_error_free(error);
+		return false;
+	}
+	return dreamsource_have_factory("dreamvideosource") &&
+		dreamsource_have_factory("dreamaudiosource") &&
+		dreamsource_have_factory("h264parse") &&
+		dreamsource_have_factory("aacparse") &&
+		dreamsource_have_factory("mpegtsmux") &&
+		dreamsource_have_factory("fdsink");
+}
+
+static std::string dreamsource_pipeline_description(int fd, int bitrate, int width, int height, int framerate)
+{
+	if (width <= 0 || height <= 0)
+	{
+		width = 1280;
+		height = 720;
+	}
+	if (!((width == 720 && height == 576) || (width == 1280 && height == 720) ||
+		(width == 1920 && height == 1080)))
+	{
+		width = 1280;
+		height = 720;
+	}
+	int fps = 25;
+	if (framerate == 50000 || framerate == 50)
+		fps = 50;
+	else if (framerate == 60000 || framerate == 60)
+		fps = 60;
+	else if (framerate == 30000 || framerate == 30 || framerate == 29970)
+		fps = 30;
+	int bitrate_kbit = bitrate > 0 ? (bitrate > 10000 ? bitrate / 1000 : bitrate) : 8000;
+
+	std::ostringstream pipeline;
+	pipeline << "mpegtsmux name=mux alignment=7 ! fdsink fd=" << fd << " sync=false async=false "
+		<< "dreamvideosource name=dreamvideosource0 bitrate=" << bitrate_kbit << " input-mode="
+		<< dreamsource_input_mode_hdmi_in << " ! "
+		<< "video/x-h264,width=" << width << ",height=" << height << ",framerate=" << fps
+		<< "/1,profile=main ! h264parse config-interval=-1";
+	GstElementFactory *timestamper = gst_element_factory_find("h264timestamper");
+	if (timestamper)
+	{
+		pipeline << " ! h264timestamper";
+		gst_object_unref(timestamper);
+	}
+	pipeline << " ! video/x-h264,stream-format=byte-stream,alignment=au ! "
+		<< "queue max-size-buffers=0 max-size-bytes=0 max-size-time=5000000000 ! mux. "
+		<< "dreamaudiosource name=dreamaudiosource0 bitrate=96 input-mode="
+		<< dreamsource_input_mode_hdmi_in << " ! aacparse ! "
+		<< "audio/mpeg,mpegversion=4,stream-format=adts,rate=48000 ! "
+		<< "queue max-size-buffers=0 max-size-bytes=0 max-size-time=5000000000 ! mux.";
+	return pipeline.str();
+}
+
+static void dreamsource_log_message(GstMessage *message)
+{
+	if (!message)
+		return;
+	if (GST_MESSAGE_TYPE(message) == GST_MESSAGE_ERROR)
+	{
+		GError *error = NULL;
+		gchar *debug = NULL;
+		gst_message_parse_error(message, &error, &debug);
+		eWarning("[eEncoder][Dreamsource] GStreamer error: %s",
+			error ? error->message : "unknown error");
+		if (debug)
+			eWarning("[eEncoder][Dreamsource] GStreamer debug: %s", debug);
+		if (error)
+			g_error_free(error);
+		if (debug)
+			g_free(debug);
+	}
+	else if (GST_MESSAGE_TYPE(message) == GST_MESSAGE_EOS)
+		eDebug("[eEncoder][Dreamsource] GStreamer pipeline reached EOS");
+}
+
+} // namespace
 
 DEFINE_REF(eEncoder);
 
@@ -33,6 +167,8 @@ eEncoder::eEncoder()
 
 	instance = this;
 	eServiceCenter::getInstance(service_center);
+	bcm_encoder = false;
+	dreamsource_encoder = false;
 
 	if(service_center)
 	{
@@ -81,6 +217,20 @@ eEncoder::eEncoder()
 
 			encoder.push_back(EncoderContext(navigation_instance_normal, navigation_instance_alternative));
 		}
+
+#if defined(HWDM900) || defined(HWDM920)
+		if (encoder.empty() && dreamsource_backend_available())
+		{
+			eDebug("[eEncoder] registering Dreamsource HDMI-IN encoder backend");
+			eNavigation *navigation_instance_normal = new eNavigation(service_center, 0);
+			if (navigation_instance_normal)
+			{
+				encoder.push_back(EncoderContext(navigation_instance_normal, nullptr));
+				encoder.back().backend = EncoderContext::backend_dreamsource;
+				dreamsource_encoder = true;
+			}
+		}
+#endif
 	}
 }
 
@@ -127,6 +277,68 @@ int eEncoder::allocateEncoder(const std::string &serviceref, int &buffersize,
 	{
 		eWarning("[eEncoder] no encoders free");
 		return(-1);
+	}
+
+
+	if (encoder[encoder_index].backend == EncoderContext::backend_dreamsource)
+	{
+		int pipe_fds[2] = { -1, -1 };
+		eServiceReference ref(serviceref);
+		if (!ref || ref.type != eServiceFactoryHDMI::id)
+		{
+			eWarning("[eEncoder][Dreamsource] backend is reserved for HDMI-IN recording");
+			return -1;
+		}
+		if ((!vcodec.empty() && vcodec != "h264") || (!acodec.empty() && acodec != "aac"))
+		{
+			eWarning("[eEncoder][Dreamsource] only H.264 video and AAC audio are supported");
+			return -1;
+		}
+		if (!dreamsource_gstreamer_ready())
+			return -1;
+		if (!dreamsource_create_pipe(pipe_fds))
+		{
+			eWarning("[eEncoder][Dreamsource] pipe creation failed: errno=%d (%s)", errno, strerror(errno));
+			return -1;
+		}
+
+		EncoderContext &slot = encoder[encoder_index];
+		slot.navigation_instance = slot.navigation_instance_normal;
+		slot.encoder_fd = pipe_fds[0];
+		slot.output_fd = pipe_fds[1];
+		slot.file_fd = -1;
+		slot.bitrate = bitrate;
+		slot.width = width > 0 ? width : 1280;
+		slot.height = height > 0 ? height : 720;
+		slot.framerate = framerate > 0 ? framerate : 50000;
+		slot.input_mode = dreamsource_input_mode_hdmi_in;
+
+		if (!slot.navigation_instance || slot.navigation_instance->playService(serviceref) < 0)
+		{
+			eWarning("[eEncoder][Dreamsource] navigation playService failed");
+			close(pipe_fds[0]);
+			close(pipe_fds[1]);
+			slot.encoder_fd = slot.output_fd = -1;
+			slot.navigation_instance = nullptr;
+			return -1;
+		}
+
+		buffersize = 188 * 256;
+		slot.state = EncoderContext::state_running;
+		if (slot.run())
+		{
+			eWarning("[eEncoder][Dreamsource] failed to start encoder thread");
+			slot.navigation_instance->stopService();
+			close(pipe_fds[0]);
+			close(pipe_fds[1]);
+			slot.encoder_fd = slot.output_fd = -1;
+			slot.navigation_instance = nullptr;
+			slot.state = EncoderContext::state_idle;
+			return -1;
+		}
+		eDebug("[eEncoder][Dreamsource] HDMI-IN encoder started fd=%d %dx%d bitrate=%d framerate=%d",
+			slot.encoder_fd, slot.width, slot.height, slot.bitrate, slot.framerate);
+		return slot.encoder_fd;
 	}
 
 	if(bcm_encoder)
@@ -261,6 +473,9 @@ int eEncoder::allocateEncoder(const std::string &serviceref, int &buffersize,
 
 int eEncoder::allocateHDMIEncoder(const std::string &serviceref, int &buffersize)
 {
+	if (dreamsource_encoder)
+		return allocateEncoder(serviceref, buffersize, 8 * 1024 * 1024, 1280, 720, 50000, 0, 0, "h264", "aac");
+
 	/* these are hardcoded because they're ignored anyway */
 
 	static const int hdmi_encoding_bitrate = 100000;
@@ -371,6 +586,30 @@ void eEncoder::freeEncoder(int encoderfd)
 		}
 		default:
 			break;
+	}
+
+
+	if (encoder[encoder_index].backend == EncoderContext::backend_dreamsource)
+	{
+		EncoderContext &slot = encoder[encoder_index];
+		eDebug("[eEncoder][Dreamsource] stopping HDMI-IN encoder fd=%d", encoderfd);
+		slot.state = EncoderContext::state_finishing;
+		if (slot.encoder_fd >= 0)
+		{
+			close(slot.encoder_fd);
+			slot.encoder_fd = -1;
+		}
+		slot.kill();
+		if (slot.navigation_instance)
+			slot.navigation_instance->stopService();
+		if (slot.output_fd >= 0)
+			close(slot.output_fd);
+		if (slot.file_fd >= 0)
+			close(slot.file_fd);
+		slot.output_fd = slot.file_fd = -1;
+		slot.navigation_instance = nullptr;
+		slot.state = EncoderContext::state_idle;
+		return;
 	}
 
 	if(encoder[encoder_index].stream_thread != nullptr)
@@ -525,8 +764,80 @@ void eEncoder::navigation_event_1(int event)
 	navigation_event(1, event);
 }
 
+
+void eEncoder::EncoderContext::threadDreamSource(void)
+{
+	GstElement *pipeline = NULL;
+	GstBus *bus = NULL;
+	GError *error = NULL;
+	hasStarted();
+
+	if (output_fd < 0)
+	{
+		eWarning("[eEncoder][Dreamsource] encoder thread has no output fd");
+		return;
+	}
+
+	std::string description = dreamsource_pipeline_description(output_fd, bitrate, width, height, framerate);
+	eDebug("[eEncoder][Dreamsource] pipeline: %s", description.c_str());
+	pipeline = gst_parse_launch(description.c_str(), &error);
+	if (!pipeline || error)
+	{
+		eWarning("[eEncoder][Dreamsource] pipeline creation failed: %s",
+			error ? error->message : "unknown error");
+		if (error)
+			g_error_free(error);
+		goto out;
+	}
+
+	bus = gst_element_get_bus(pipeline);
+	if (!bus)
+	{
+		eWarning("[eEncoder][Dreamsource] unable to get GStreamer bus");
+		goto out;
+	}
+	if (gst_element_set_state(pipeline, GST_STATE_PLAYING) == GST_STATE_CHANGE_FAILURE)
+	{
+		eWarning("[eEncoder][Dreamsource] failed to set pipeline to PLAYING");
+		goto out;
+	}
+
+	while (state == state_running)
+	{
+		GstMessage *message = gst_bus_timed_pop_filtered(bus, 250 * GST_MSECOND,
+			(GstMessageType)(GST_MESSAGE_ERROR | GST_MESSAGE_EOS));
+		if (!message)
+			continue;
+		dreamsource_log_message(message);
+		GstMessageType type = GST_MESSAGE_TYPE(message);
+		gst_message_unref(message);
+		if (type == GST_MESSAGE_ERROR || type == GST_MESSAGE_EOS)
+			break;
+	}
+
+out:
+	if (pipeline)
+		gst_element_set_state(pipeline, GST_STATE_NULL);
+	if (bus)
+		gst_object_unref(bus);
+	if (pipeline)
+		gst_object_unref(pipeline);
+	if (output_fd >= 0)
+	{
+		close(output_fd);
+		output_fd = -1;
+	}
+	eDebug("[eEncoder][Dreamsource] encoder thread finished");
+}
+
 void eEncoder::EncoderContext::thread(void)
 {
+	if (backend == backend_dreamsource)
+	{
+		threadDreamSource();
+		return;
+	}
+
 	hasStarted();
 
 	eDebug("[EncoderContext %x] start ioctl transcoding", (int)pthread_self());

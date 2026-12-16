@@ -203,6 +203,7 @@ class Wizard(Screen):
 		self.currentConfigIndex = None
 
 		Wizard.instance = self
+		self.onClose.append(self.clearInstance)
 
 		self.lcdCallbacks = []
 
@@ -302,8 +303,11 @@ class Wizard(Screen):
 	def markDone(self):
 		pass
 
+	def clearInstance(self):
+		if Wizard.instance is self:
+			Wizard.instance = None
+
 	def exit(self):
-		Wizard.instance = None
 		self.close()
 
 	def getStepWithID(self, id):
