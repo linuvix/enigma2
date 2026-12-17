@@ -59,7 +59,7 @@ def getGccVersionFromEnigmaInfo():
 	return _("Unknown")
 
 
-def isDmxcsaInstalled():
+def getDmxcsaVersion():
 	status_files = (
 		"/var/lib/opkg/status",
 		"/usr/lib/opkg/status",
@@ -74,11 +74,17 @@ def isDmxcsaInstalled():
 						if ": " in line and not line.startswith(" "):
 							key, value = line.split(": ", 1)
 							fields[key] = value
-					if fields.get("Package") == "dmxcsa":
-						return fields.get("Status", "").endswith(" installed")
+					if fields.get("Package") == "dmxcsa" and fields.get("Status", "").endswith(" installed"):
+						version = fields.get("Version")
+						if version:
+							version_parts = version.rsplit("-r", 1)
+							if len(version_parts) == 2 and version_parts[1].isdigit():
+								version = version_parts[0]
+							return version
+						return _("Version unknown")
 		except IOError:
 			pass
-	return False
+	return None
 
 
 class About(Screen):
@@ -115,7 +121,8 @@ class About(Screen):
 			if libName and libVersion:
 				AboutText += _("Software descrambling: ") + libName + " " + libVersion + "\n"
 
-		AboutText += _("Dmxcsa Module: ") + (_("Installed") if isDmxcsaInstalled() else _("Not Installed")) + "\n"
+		dmxcsaVersion = getDmxcsaVersion()
+		AboutText += _("Dmxcsa Module: ") + (dmxcsaVersion if dmxcsaVersion else _("Not Installed")) + "\n"
 
 		GStreamerVersion = about.getGStreamerVersionString().replace("GStreamer", "")
 		self["GStreamerVersion"] = StaticText(GStreamerVersion)
