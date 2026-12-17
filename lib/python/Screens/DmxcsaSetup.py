@@ -1,4 +1,5 @@
 from os import path
+import sys
 
 from Screens.Screen import Screen
 from Screens.MessageBox import MessageBox
@@ -129,7 +130,7 @@ class DmxcsaSetup(Screen):
 		for filename in status_files:
 			try:
 				with open(filename, "r") as status:
-					for paragraph in status.read().split("\\n\\n"):
+					for paragraph in status.read().replace("\r\n", "\n").split("\n\n"):
 						fields = {}
 						for line in paragraph.splitlines():
 							if ": " in line and not line.startswith(" "):
@@ -145,7 +146,22 @@ class DmxcsaSetup(Screen):
 		return self.isPackageInstalled("dmxcsa")
 
 	def isMonitorInstalled(self):
-		return self.isPackageInstalled("enigma2-plugin-extensions-dmxcsamonitor")
+		package = "enigma2-plugin-extensions-dmxcsamonitor"
+		if self.isPackageInstalled(package):
+			return True
+
+		# Manual installs may not be registered in the package database.
+		plugin_relative_path = path.join("Plugins", "Extensions", "DmxcsaMonitor", "monitor.py")
+		for plugin_root in sys.path:
+			if plugin_root and path.isfile(path.join(plugin_root, plugin_relative_path)):
+				return True
+
+		# Check the common Enigma2 plugin locations as a fallback.
+		for plugin_root in ("/usr/lib/enigma2/python", "/usr/lib/python"):
+			if path.isfile(path.join(plugin_root, plugin_relative_path)):
+				return True
+
+		return False
 
 	def monitorHint(self):
 		if self.isMonitorInstalled():
