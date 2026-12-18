@@ -219,6 +219,7 @@ class AdapterSetup(ConfigListScreen, HelpableScreen, Screen):
 
 		self.extended = None
 		self.applyConfigRef = None
+		self.applyConfigFailedState = False
 		self.applyConfigTimer = eTimer()
 		self.applyConfigTimer.callback.append(self.applyConfigTimeout)
 		self.finished_cb = None
@@ -448,7 +449,8 @@ class AdapterSetup(ConfigListScreen, HelpableScreen, Screen):
 					iNetwork.deactivateInterface(self.iface, self.activateInterfaceCB)
 			iNetwork.writeNetworkConfig()
 			self.applyConfigRef = self.session.openWithCallback(self.applyConfigfinishedCB, MessageBox, _("Please wait for activation of your network configuration..."), type=MessageBox.TYPE_INFO, enable_input=False)
-			self.applyConfigTimer.start(30000, True)
+			self.applyConfigFailedState = False
+			self.applyConfigTimer.start(60000, True)
 		else:
 			self.keyCancel()
 
@@ -484,6 +486,9 @@ class AdapterSetup(ConfigListScreen, HelpableScreen, Screen):
 		self.applyConfigFailed(_("Network activation timed out. Check the WLAN adapter and network settings."), stop_commands=True)
 
 	def applyConfigFailed(self, message=None, stop_commands=False):
+		if self.applyConfigFailedState:
+			return
+		self.applyConfigFailedState = True
 		self.applyConfigTimer.stop()
 		if stop_commands:
 			iNetwork.stopActivateInterfaceConsole()
