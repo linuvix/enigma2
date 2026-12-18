@@ -1,7 +1,6 @@
 import os
 from Screens.Screen import Screen
 from Screens.MessageBox import MessageBox
-from Tools import Notifications
 from Screens.HelpMenu import HelpableScreen
 from Components.Network import iNetwork
 from Components.Sources.StaticText import StaticText
@@ -443,7 +442,7 @@ class AdapterSetup(ConfigListScreen, HelpableScreen, Screen):
 			iNetwork.writeNetworkConfig()
 			self.applyConfigRef = self.session.openWithCallback(self.applyConfigfinishedCB, MessageBox, _("Please wait for activation of your network configuration..."), type=MessageBox.TYPE_INFO, enable_input=False)
 			self.applyConfigFailedState = False
-			self.applyConfigTimer.start(60000, True)
+			self.applyConfigTimer.start(30000, True)
 			if not self.activateInterfaceEntry.value:
 				iNetwork.deactivateInterface(self.iface, self.deactivateInterfaceCB)
 			else:
@@ -496,7 +495,6 @@ class AdapterSetup(ConfigListScreen, HelpableScreen, Screen):
 		if self.applyConfigRef is not None:
 			self.applyConfigRef.close(False)
 			self.applyConfigRef = None
-		Notifications.AddPopup(message or _("Network activation failed. Please check the network adapter and settings."), MessageBox.TYPE_INFO, 10, id="NetworkActivationError")
 
 	def applyConfigfinishedCB(self, data):
 		if data:
@@ -504,6 +502,13 @@ class AdapterSetup(ConfigListScreen, HelpableScreen, Screen):
 				self.session.openWithCallback(lambda x: self.finished_cb(), MessageBox, _("Your network configuration has been activated."), type=MessageBox.TYPE_INFO, timeout=10)
 			else:
 				self.session.openWithCallback(self.ConfigfinishedCB, MessageBox, _("Your network configuration has been activated."), type=MessageBox.TYPE_INFO, timeout=10)
+		elif self.finished_cb:
+			# Activation failure must not leave the wizard on the Save/Cancel
+			# screen. Continue to the wizard's network check so the user can
+			# review the result and exit, even if this interface has no IP.
+			self.finished_cb()
+		else:
+			self.close('cancel')
 
 	def ConfigfinishedCB(self, data):
 		if data is not None and data:
