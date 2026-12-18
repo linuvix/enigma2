@@ -47,8 +47,29 @@ class Network:
 
 	def getInterfaces(self, callback=None):
 		self.configuredInterfaces = []
-		for device in self.getInstalledAdapters():
-			self.getAddrInet(device, callback)
+		devices = self.getInstalledAdapters()
+		if callback is None:
+			for device in devices:
+				self.getAddrInet(device, None)
+			return
+
+		# getAddrInet() loads each interface separately and may invoke its
+		# callback for every adapter. Notify callers only after all adapters
+		# have been processed, otherwise multi-interface setups can advance
+		# wizard screens more than once.
+		remaining = [len(devices)]
+
+		if not devices:
+			callback(True)
+			return
+
+		def interfaceLoaded(data):
+			remaining[0] -= 1
+			if remaining[0] == 0:
+				callback(data)
+
+		for device in devices:
+			self.getAddrInet(device, interfaceLoaded)
 
 	# helper function
 	def regExpMatch(self, pattern, string):
