@@ -440,6 +440,10 @@ class AdapterSetup(ConfigListScreen, HelpableScreen, Screen):
 				if self.ws:
 					self.ws.writeConfig(self.iface)
 
+			iNetwork.writeNetworkConfig()
+			self.applyConfigRef = self.session.openWithCallback(self.applyConfigfinishedCB, MessageBox, _("Please wait for activation of your network configuration..."), type=MessageBox.TYPE_INFO, enable_input=False)
+			self.applyConfigFailedState = False
+			self.applyConfigTimer.start(60000, True)
 			if not self.activateInterfaceEntry.value:
 				iNetwork.deactivateInterface(self.iface, self.deactivateInterfaceCB)
 			else:
@@ -447,10 +451,6 @@ class AdapterSetup(ConfigListScreen, HelpableScreen, Screen):
 					iNetwork.activateInterface(self.iface, self.deactivateInterfaceCB)
 				else:
 					iNetwork.deactivateInterface(self.iface, self.activateInterfaceCB)
-			iNetwork.writeNetworkConfig()
-			self.applyConfigRef = self.session.openWithCallback(self.applyConfigfinishedCB, MessageBox, _("Please wait for activation of your network configuration..."), type=MessageBox.TYPE_INFO, enable_input=False)
-			self.applyConfigFailedState = False
-			self.applyConfigTimer.start(60000, True)
 		else:
 			self.keyCancel()
 
