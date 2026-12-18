@@ -165,6 +165,7 @@ class NetworkAdapterSelection(Screen, HelpableScreen):
 			self.updateList()
 
 	def cleanup(self):
+		self.applyConfigTimer.stop()
 		iNetwork.stopLinkStateConsole()
 		iNetwork.stopRestartConsole()
 		iNetwork.stopGetInterfacesConsole()
@@ -218,6 +219,8 @@ class AdapterSetup(ConfigListScreen, HelpableScreen, Screen):
 
 		self.extended = None
 		self.applyConfigRef = None
+		self.applyConfigTimer = eTimer()
+		self.applyConfigTimer.callback.append(self.applyConfigTimeout)
 		self.finished_cb = None
 		self.oktext = _("Press OK on your remote control to continue.")
 		self.oldInterfaceState = iNetwork.getAdapterAttribute(self.iface, "up")
@@ -445,24 +448,50 @@ class AdapterSetup(ConfigListScreen, HelpableScreen, Screen):
 					iNetwork.deactivateInterface(self.iface, self.activateInterfaceCB)
 			iNetwork.writeNetworkConfig()
 			self.applyConfigRef = self.session.openWithCallback(self.applyConfigfinishedCB, MessageBox, _("Please wait for activation of your network configuration..."), type=MessageBox.TYPE_INFO, enable_input=False)
+			self.applyConfigTimer.start(30000, True)
 		else:
 			self.keyCancel()
 
 	def deactivateInterfaceCB(self, data):
 		if data:
 			self.applyConfigDataAvail(True)
+		else:
+			self.applyConfigFailed()
 
 	def activateInterfaceCB(self, data):
 		if data:
 			iNetwork.activateInterface(self.iface, self.applyConfigDataAvail)
+		else:
+			self.applyConfigFailed()
 
 	def applyConfigDataAvail(self, data):
 		if data:
 			iNetwork.getInterfaces(self.getInterfacesDataAvail)
+		else:
+			self.applyConfigFailed()
 
 	def getInterfacesDataAvail(self, data):
 		if data:
-			self.applyConfigRef.close(True)
+			self.applyConfigTimer.stop()
+			if self.applyConfigRef is not None:
+				self.applyConfigRef.close(True)
+				self.applyConfigRef = None
+		else:
+			self.applyConfigFailed()
+
+	def applyConfigTimeout(self):
+		self.applyConfigTimer.stop()
+		self.applyConfigFailed(_("Network activation timed out. Check the WLAN adapter and network settings."), stop_commands=True)
+
+	def applyConfigFailed(self, message=None, stop_commands=False):
+		self.applyConfigTimer.stop()
+		if stop_commands:
+			iNetwork.stopActivateInterfaceConsole()
+			iNetwork.stopDeactivateInterfaceConsole()
+		if self.applyConfigRef is not None:
+			self.applyConfigRef.close(False)
+			self.applyConfigRef = None
+		self.session.open(MessageBox, message or _("Network activation failed. Please check the network adapter and settings."), type=MessageBox.TYPE_INFO, timeout=10)
 
 	def applyConfigfinishedCB(self, data):
 		if data:
