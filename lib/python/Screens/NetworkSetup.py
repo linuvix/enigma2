@@ -165,7 +165,6 @@ class NetworkAdapterSelection(Screen, HelpableScreen):
 			self.updateList()
 
 	def cleanup(self):
-		self.applyConfigTimer.stop()
 		iNetwork.stopLinkStateConsole()
 		iNetwork.stopRestartConsole()
 		iNetwork.stopGetInterfacesConsole()
@@ -533,6 +532,7 @@ class AdapterSetup(ConfigListScreen, HelpableScreen, Screen):
 		self.keySave()
 
 	def cleanup(self):
+		self.applyConfigTimer.stop()
 		iNetwork.stopLinkStateConsole()
 		if hasattr(config.plugins, "wlan"):
 			config.plugins.wlan.encryption.removeNotifier(self.createSetup)
