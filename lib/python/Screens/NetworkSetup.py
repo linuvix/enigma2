@@ -1,6 +1,7 @@
 import os
 from Screens.Screen import Screen
 from Screens.MessageBox import MessageBox
+from Tools import Notifications
 from Screens.HelpMenu import HelpableScreen
 from Components.Network import iNetwork
 from Components.Sources.StaticText import StaticText
@@ -495,7 +496,7 @@ class AdapterSetup(ConfigListScreen, HelpableScreen, Screen):
 		if self.applyConfigRef is not None:
 			self.applyConfigRef.close(False)
 			self.applyConfigRef = None
-		self.session.open(MessageBox, message or _("Network activation failed. Please check the network adapter and settings."), type=MessageBox.TYPE_INFO, timeout=10)
+		Notifications.AddPopup(message or _("Network activation failed. Please check the network adapter and settings."), MessageBox.TYPE_INFO, 10, id="NetworkActivationError")
 
 	def applyConfigfinishedCB(self, data):
 		if data:
