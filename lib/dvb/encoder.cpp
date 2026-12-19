@@ -798,23 +798,38 @@ void eEncoder::EncoderContext::threadDreamSource(void)
 		else
 		{
 			eWarning("[eEncoder][Dreamsource] pipeline returned FAILURE without an ERROR/WARNING message on the bus");
-			/* Some source plugins fail their state transition without posting a bus message.
-			 * Query each named element to identify which one rejected the transition. */
-			const char *element_names[] = { "dreamvideosource0", "dreamaudiosource0",
-				"videoparser", "videotimestamper", "audioparser", "videoqueue",
-				"audioqueue", "mux", "recordingsink" };
-			for (unsigned int i = 0; i < sizeof(element_names) / sizeof(element_names[0]); ++i)
+			/* Include implicit capsfilters and any parser/mux children created by parse_launch.
+			 * These are absent from a fixed list of named elements. */
+			GstState pipeline_current = GST_STATE_NULL;
+			GstState pipeline_pending = GST_STATE_VOID_PENDING;
+			GstStateChangeReturn pipeline_query = gst_element_get_state(pipeline,
+				&pipeline_current, &pipeline_pending, 0);
+			eWarning("[eEncoder][Dreamsource] pipeline state query result=%d current=%s pending=%s",
+				pipeline_query, gst_element_state_get_name(pipeline_current),
+				gst_element_state_get_name(pipeline_pending));
+			GstIterator *iterator = gst_bin_iterate_recurse(GST_BIN(pipeline));
+			if (iterator)
 			{
-				GstElement *element = gst_bin_get_by_name(GST_BIN(pipeline), element_names[i]);
-				if (!element)
-					continue;
-				GstState current = GST_STATE_NULL;
-				GstState pending = GST_STATE_VOID_PENDING;
-				GstStateChangeReturn element_result = gst_element_get_state(element, &current, &pending, 0);
-				eWarning("[eEncoder][Dreamsource] element %s state result=%d current=%s pending=%s",
-					element_names[i], element_result, gst_element_state_get_name(current),
-					gst_element_state_get_name(pending));
-				gst_object_unref(element);
+				GValue item = G_VALUE_INIT;
+				GstIteratorResult iter_result;
+				while ((iter_result = gst_iterator_next(iterator, &item)) == GST_ITERATOR_OK)
+				{
+					GstElement *element = GST_ELEMENT(g_value_get_object(&item));
+					GstState current = GST_STATE_NULL;
+					GstState pending = GST_STATE_VOID_PENDING;
+					GstStateChangeReturn element_result = gst_element_get_state(element, &current, &pending, 0);
+					GstElementFactory *factory = gst_element_get_factory(element);
+					const char *factory_name = factory ? gst_plugin_feature_get_name(GST_PLUGIN_FEATURE(factory)) : "unknown";
+					eWarning("[eEncoder][Dreamsource] child %s (%s) state result=%d current=%s pending=%s",
+						GST_ELEMENT_NAME(element), factory_name, element_result,
+						gst_element_state_get_name(current), gst_element_state_get_name(pending));
+					g_value_reset(&item);
+				}
+				if (G_IS_VALUE(&item))
+					g_value_unset(&item);
+				if (iter_result == GST_ITERATOR_RESYNC)
+					gst_iterator_resync(iterator);
+				gst_iterator_free(iterator);
 			}
 		}
 		eWarning("[eEncoder][Dreamsource] failed to set pipeline to PLAYING (state result=%d)", state_result);
