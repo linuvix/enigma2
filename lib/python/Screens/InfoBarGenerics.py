@@ -3920,39 +3920,3 @@ class InfoBarHDMI:
 				self.session.nav.playService(slist.servicelist.getCurrent())
 			else:
 				self.session.nav.playService(self.cur_service)
-
-
-class InfoBarHDMI2:
-	def __init__(self):
-		self.hdmi_enabled_input = False
-		if BoxInfo.getItem("DMHDMI") or BoxInfo.getItem("HasHDMIin"):
-			if not self.hdmi_enabled_input:
-				self.addExtension((self.getHDMIInputScreen, self.HDMIInput, lambda: True), "green")
-
-	def getHDMIInputScreen(self):
-		if not self.hdmi_enabled_input:
-			return _("Switch to HDMI-IN mode")
-		else:
-			return _("Switch off HDMI-IN mode")
-
-	def HDMIInput(self):
-			f = open("/proc/stb/hdmi-rx/0/hdmi_rx_monitor", "r")
-			check = f.read()
-			f.close()
-			if check.startswith("off"):
-				f = open("/proc/stb/audio/hdmi_rx_monitor", "w")
-				f.write("on")
-				f.close()
-				f = open("/proc/stb/hdmi-rx/0/hdmi_rx_monitor", "w")
-				f.write("on")
-				f.close()
-				self.hdmi_enabled_input = True
-			else:
-				f = open("/proc/stb/audio/hdmi_rx_monitor", "w")
-				f.write("off")
-				f.close()
-				f = open("/proc/stb/hdmi-rx/0/hdmi_rx_monitor", "w")
-				f.write("off")
-				f.close()
-				self.hdmi_enabled_input = False
-
