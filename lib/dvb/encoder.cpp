@@ -83,34 +83,16 @@ static bool dreamsource_gstreamer_ready()
 		dreamsource_have_factory("fdsink");
 }
 
-static std::string dreamsource_pipeline_description(int fd, int bitrate, int width, int height, int framerate)
+static std::string dreamsource_pipeline_description(int fd, int bitrate)
 {
-	if (width <= 0 || height <= 0)
-	{
-		width = 1280;
-		height = 720;
-	}
-	if (!((width == 720 && height == 576) || (width == 1280 && height == 720) ||
-		(width == 1920 && height == 1080)))
-	{
-		width = 1280;
-		height = 720;
-	}
-	int fps = 25;
-	if (framerate == 50000 || framerate == 50)
-		fps = 50;
-	else if (framerate == 60000 || framerate == 60)
-		fps = 60;
-	else if (framerate == 30000 || framerate == 30 || framerate == 29970)
-		fps = 30;
+	/* Let dreamvideosource negotiate its native HDMI-IN caps. */
 	int bitrate_kbit = bitrate > 0 ? (bitrate > 10000 ? bitrate / 1000 : bitrate) : 8000;
 
 	std::ostringstream pipeline;
 	pipeline << "mpegtsmux name=mux alignment=7 ! fdsink fd=" << fd << " sync=false async=false "
 		<< "dreamvideosource name=dreamvideosource0 bitrate=" << bitrate_kbit << " input-mode="
 		<< dreamsource_input_mode_hdmi_in << " ! "
-		<< "video/x-h264,width=" << width << ",height=" << height << ",framerate=" << fps
-		<< "/1,profile=main ! h264parse config-interval=-1";
+		<< "h264parse config-interval=-1";
 	GstElementFactory *timestamper = gst_element_factory_find("h264timestamper");
 	if (timestamper)
 	{
@@ -778,7 +760,7 @@ void eEncoder::EncoderContext::threadDreamSource(void)
 		return;
 	}
 
-	std::string description = dreamsource_pipeline_description(output_fd, bitrate, width, height, framerate);
+	std::string description = dreamsource_pipeline_description(output_fd, bitrate);
 	eDebug("[eEncoder][Dreamsource] pipeline: %s", description.c_str());
 	pipeline = gst_parse_launch(description.c_str(), &error);
 	if (!pipeline || error)
