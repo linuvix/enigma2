@@ -4,12 +4,22 @@
 #include <lib/base/init.h>
 #include <lib/base/nconfig.h>
 #include <lib/base/object.h>
+#include <lib/base/cfile.h>
 #include <lib/dvb/decoder.h>
 #include <lib/dvb/encoder.h>
 #include <lib/service/servicehdmi.h>
 #include <lib/service/service.h>
 
 #include <string>
+#include <unistd.h>
+
+#ifdef HAVE_HDMIIN_DM
+static const char *proc_hdmi_rx_monitor = "/proc/stb/hdmi-rx/0/hdmi_rx_monitor";
+static const char *proc_hdmi_rx_monitor_audio = "/proc/stb/audio/hdmi_rx_monitor";
+static const char *proc_video_mode = "/proc/stb/video/videomode";
+static const char *proc_video_mode_50 = "/proc/stb/video/videomode_50hz";
+static const char *proc_video_mode_60 = "/proc/stb/video/videomode_60hz";
+#endif
 
 eServiceFactoryHDMI::eServiceFactoryHDMI()
 {
@@ -104,6 +114,9 @@ long long eStaticServiceHDMIInfo::getFileSize(const eServiceReference &ref)
 
 eServiceHDMI::eServiceHDMI(eServiceReference ref)
  : m_ref(ref), m_decoder_index(0), m_noaudio(false)
+#ifdef HAVE_HDMIIN_DM
+ , m_hdmiin_active(false)
+#endif
 {
 
 }
@@ -122,18 +135,69 @@ RESULT eServiceHDMI::connectEvent(const sigc::slot<void(iPlayableService*,int)> 
 
 RESULT eServiceHDMI::start()
 {
+#ifdef HAVE_HDMIIN_DM
+	/*
+	 * DM7080/820/900/920 use the HDMI receiver hardware directly.
+	 * The generic PID decoder path does not switch on the physical HDMI
+	 * receiver; enable the Dreambox HDMI-RX monitor instead.
+	 */
+	if (!m_hdmiin_active)
+	{
+		m_video_mode = CFile::read(proc_video_mode);
+		m_video_mode_50 = access(proc_video_mode_50, R_OK) == 0 ? CFile::read(proc_video_mode_50) : std::string();
+		m_video_mode_60 = access(proc_video_mode_60, R_OK) == 0 ? CFile::read(proc_video_mode_60) : std::string();
+
+		/* DM920 HDMI-IN is supported up to 1080p. Keep the output mode
+		 * within the HDMI receiver's supported range while it is active. */
+		if (access(proc_video_mode, W_OK) == 0)
+			CFile::write(proc_video_mode, "1080p");
+		if (!m_video_mode_50.empty())
+			CFile::write(proc_video_mode_50, "1080p");
+		if (!m_video_mode_60.empty())
+			CFile::write(proc_video_mode_60, "1080p");
+
+		if (!m_noaudio && access(proc_hdmi_rx_monitor_audio, W_OK) == 0)
+			CFile::write(proc_hdmi_rx_monitor_audio, "on");
+		if (access(proc_hdmi_rx_monitor, W_OK) == 0)
+			CFile::write(proc_hdmi_rx_monitor, "on");
+		else
+			eWarning("[eServiceHDMI] DM HDMI receiver control %s is unavailable", proc_hdmi_rx_monitor);
+		m_hdmiin_active = true;
+	}
+#else
 	m_decoder = new eTSMPEGDecoder(NULL, m_decoder_index);
 	m_decoder->setVideoPID(1, 0);
 	if (!m_noaudio)
 		m_decoder->setAudioPID(1, 0);
 	m_decoder->play();
+#endif
 	m_event(this, evStart);
 	return 0;
 }
 
 RESULT eServiceHDMI::stop()
 {
+#ifdef HAVE_HDMIIN_DM
+	if (m_hdmiin_active)
+	{
+		if (access(proc_hdmi_rx_monitor_audio, W_OK) == 0)
+			CFile::write(proc_hdmi_rx_monitor_audio, "off");
+		if (access(proc_hdmi_rx_monitor, W_OK) == 0)
+			CFile::write(proc_hdmi_rx_monitor, "off");
+		if (!m_video_mode.empty())
+			CFile::write(proc_video_mode, m_video_mode.c_str());
+		if (!m_video_mode_50.empty())
+			CFile::write(proc_video_mode_50, m_video_mode_50.c_str());
+		if (!m_video_mode_60.empty())
+			CFile::write(proc_video_mode_60, m_video_mode_60.c_str());
+		m_video_mode.clear();
+		m_video_mode_50.clear();
+		m_video_mode_60.clear();
+		m_hdmiin_active = false;
+	}
+#else
 	m_decoder = NULL;
+#endif
 	m_event(this, evStopped);
 	return 0;
 }
