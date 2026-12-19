@@ -139,7 +139,10 @@ class RecordTimerEntry(timer.TimerEntry):
 	@staticmethod
 	def stopTryQuitMainloop():
 		print("RecordTimer.stopTryQuitMainloop")
-		NavigationInstance.instance.record_event.remove(RecordTimerEntry.staticGotRecordEvent)
+		try:
+			NavigationInstance.instance.record_event.remove(RecordTimerEntry.staticGotRecordEvent)
+		except ValueError:
+			pass
 		RecordTimerEntry.receiveRecordEvents = False
 
 	@staticmethod
@@ -775,8 +778,9 @@ class RecordTimerEntry(timer.TimerEntry):
 			self.log(15, "record time changed, start prepare is now: %s" % ctime(self.start_prepare))
 
 	def gotRecordEvent(self, record, event):
-		# TODO: this is not working (never true), please fix. (comparing two swig wrapped ePtrs)
-		if self.__record_service.__deref__() != record.__deref__():
+		# NOTE: comparing SWIG-wrapped ePtr objects. On modern SWIG __deref__() no
+		# longer exists; identity comparison on the wrapper objects is correct.
+		if self.__record_service is not record and self.__record_service != record:
 			return
 		self.log(16, "record event %d" % event)
 		if event == iRecordableService.evRecordWriteError:
@@ -884,10 +888,8 @@ class RecordTimer(timer.Timer):
 			print("unable to load timers from file!")
 
 	def doActivate(self, w):
-		# when activating a timer for servicetype 4097,
-		# and SystemApp has player enabled, then skip recording.
-		# Or always skip if in ("5001", "5002") as these cannot be recorded.
-		if (w.service_ref.ref.toString().startswith("4097:") and hasattr(config.plugins, "serviceapp") and config.plugins.serviceapp.servicemp3.replace.value == True) or w.service_ref.ref.toString()[:4] in ("5001", "5002"):
+		# When ServiceApp replaces the native 4097 handler, its recorder is unavailable.
+		if w.service_ref.ref.toString().startswith("4097:") and hasattr(config.plugins, "serviceapp") and config.plugins.serviceapp.servicemp3.replace.value == True:
 			print("[RecordTimer][doActivate] found Serviceapp & player enabled - disable this timer recording!")
 			w.state = RecordTimerEntry.StateEnded
 			AddPopup(_("Recording IPTV with ServiceApp player enabled, timer ended!\nPlease recheck it!"), type=MessageBox.TYPE_ERROR, timeout=0, id="TimerRecordingFailed")

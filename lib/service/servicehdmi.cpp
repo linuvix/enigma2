@@ -10,6 +10,29 @@
 #include <lib/service/service.h>
 
 #include <string>
+#include <unistd.h>
+
+#ifdef HAVE_HDMIIN_DM
+#include <fcntl.h>
+#include <cstring>
+
+static const char *proc_hdmi_rx_monitor = "/proc/stb/hdmi-rx/0/hdmi_rx_monitor";
+static const char *proc_hdmi_rx_monitor_audio = "/proc/stb/audio/hdmi_rx_monitor";
+static unsigned int dm_hdmiin_users = 0;
+
+static void dm_hdmiin_write(const char *path, const char *value)
+{
+	int fd = open(path, O_WRONLY | O_CLOEXEC);
+	if (fd < 0)
+	{
+		eWarning("[eServiceHDMI] cannot open %s: %m", path);
+		return;
+	}
+	if (write(fd, value, strlen(value)) < 0)
+		eWarning("[eServiceHDMI] cannot write %s: %m", path);
+	close(fd);
+}
+#endif
 
 eServiceFactoryHDMI::eServiceFactoryHDMI()
 {
@@ -104,6 +127,9 @@ long long eStaticServiceHDMIInfo::getFileSize(const eServiceReference &ref)
 
 eServiceHDMI::eServiceHDMI(eServiceReference ref)
  : m_ref(ref), m_decoder_index(0), m_noaudio(false)
+#ifdef HAVE_HDMIIN_DM
+ , m_hdmiin_active(false)
+#endif
 {
 
 }
@@ -122,18 +148,48 @@ RESULT eServiceHDMI::connectEvent(const sigc::slot<void(iPlayableService*,int)> 
 
 RESULT eServiceHDMI::start()
 {
+#ifdef HAVE_HDMIIN_DM
+	/*
+	 * Use the same controls as the Dreambox HDMI-IN menu action.
+	 * Recording creates a second navigation instance for the encoder,
+	 * so keep HDMI-IN active until the last HDMI service instance stops.
+	 */
+	if (!m_hdmiin_active)
+	{
+		if (dm_hdmiin_users == 0)
+		{
+			dm_hdmiin_write(proc_hdmi_rx_monitor_audio, "on");
+			dm_hdmiin_write(proc_hdmi_rx_monitor, "on");
+		}
+		++dm_hdmiin_users;
+		m_hdmiin_active = true;
+	}
+#else
 	m_decoder = new eTSMPEGDecoder(NULL, m_decoder_index);
 	m_decoder->setVideoPID(1, 0);
 	if (!m_noaudio)
 		m_decoder->setAudioPID(1, 0);
 	m_decoder->play();
+#endif
 	m_event(this, evStart);
 	return 0;
 }
 
 RESULT eServiceHDMI::stop()
 {
+#ifdef HAVE_HDMIIN_DM
+	if (m_hdmiin_active)
+	{
+		m_hdmiin_active = false;
+		if (dm_hdmiin_users > 0 && --dm_hdmiin_users == 0)
+		{
+			dm_hdmiin_write(proc_hdmi_rx_monitor_audio, "off");
+			dm_hdmiin_write(proc_hdmi_rx_monitor, "off");
+		}
+	}
+#else
 	m_decoder = NULL;
+#endif
 	m_event(this, evStopped);
 	return 0;
 }

@@ -15,7 +15,8 @@ class ePyObject
 	PyObject *m_ob;
 #ifdef PYTHON_REFCOUNT_DEBUG
 	const char *m_file;
-	int m_line, m_from, m_to;
+	int m_line;
+	Py_ssize_t m_from, m_to;
 	bool m_erased;
 #endif
 public:
@@ -83,7 +84,7 @@ inline ePyObject::ePyObject(PyObject *ob)
 #ifdef PYTHON_REFCOUNT_DEBUG
 inline ePyObject::ePyObject(PyObject *ob, const char* file, int line)
 	:m_ob(ob)
-	,m_file(file), m_line(line), m_from(ob->ob_refcnt), m_to(ob->ob_refcnt), m_erased(false)
+	,m_file(file), m_line(line), m_from(Py_REFCNT(ob)), m_to(Py_REFCNT(ob)), m_erased(false)
 {
 }
 #endif
@@ -254,11 +255,6 @@ inline ePyObject Impl_PyLong_FromLong(const char* file, int line, long val)
 	return ePyObject(PyLong_FromLong(val), file, line);
 }
 
-inline ePyObject Impl_PyLong_FromLong(const char* file, int line, long val)
-{
-	return ePyObject(PyLong_FromLong(val), file, line);
-}
-
 inline ePyObject Impl_PyLong_FromUnsignedLong(const char* file, int line, unsigned long val)
 {
 	return ePyObject(PyLong_FromUnsignedLong(val), file, line);
@@ -268,6 +264,7 @@ inline ePyObject Impl_PyLong_FromLongLong(const char* file, int line, long long 
 {
 	return ePyObject(PyLong_FromLongLong(val), file, line);
 }
+
 inline ePyObject Impl_PyLong_FromUnsignedLongLong(const char* file, int line, unsigned long long val)
 {
 	return ePyObject(PyLong_FromUnsignedLongLong(val), file, line);
@@ -388,7 +385,7 @@ inline void Impl_DECREF(PyObject *ob)
 #define PyLong_FromLong(val) Impl_PyLong_FromLong(__FILE__, __LINE__, val)
 #define PyLong_FromUnsignedLong(val) Impl_PyLong_FromUnsignedLong(__FILE__, __LINE__, val)
 #define PyLong_FromLongLong(val) Impl_PyLong_FromLongLong(__FILE__, __LINE__, val)
-#define PyLong_FromUnsignedLongLong(val) Impl_PyLongFromUnsignedLongLong(__FILE__, __LINE__, val)
+#define PyLong_FromUnsignedLongLong(val) Impl_PyLong_FromUnsignedLongLong(__FILE__, __LINE__, val)
 #define PyList_GET_ITEM(list, pos) Impl_PyList_GET_ITEM(__FILE__, __LINE__, list, pos)
 #define PyTuple_GET_ITEM(list, pos) Impl_PyTuple_GET_ITEM(__FILE__, __LINE__, list, pos)
 #else

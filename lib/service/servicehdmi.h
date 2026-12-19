@@ -81,6 +81,9 @@ private:
 	eServiceReference m_ref;
 	int m_decoder_index;
 	bool m_noaudio;
+#ifdef HAVE_HDMIIN_DM
+	bool m_hdmiin_active;
+#endif
 	ePtr<iTSMPEGDecoder> m_decoder;
 };
 

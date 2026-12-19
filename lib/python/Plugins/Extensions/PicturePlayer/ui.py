@@ -71,7 +71,7 @@ class picshow(Screen):
 		if not pathExists(currDir):
 			currDir = "/"
 
-		self.filelist = FileList(currDir, matchingPattern="(?i)^.*\.(jpeg|jpg|jpe|png|bmp|gif|svg)")
+		self.filelist = FileList(currDir, matchingPattern=r"(?i)^.*\.(jpeg|jpg|jpe|png|bmp|gif|svg|webp)")
 		self["filelist"] = self.filelist
 		self["filelist"].onSelectionChanged.append(self.selectionChanged)
 
@@ -469,6 +469,11 @@ class Pic_Full_View(Screen):
 
 		self.slideTimer = eTimer()
 		self.slideTimer.callback.append(self.slidePic)
+		self.animTimer = eTimer()
+		self.animTimer.callback.append(self.nextAnimatedFrame)
+		self.animating = False
+		self.animatedPicture = False
+		self.pendingAnimated = False
 
 		self.oldref = None
 		if self.maxentry >= 0:
@@ -519,8 +524,53 @@ class Pic_Full_View(Screen):
 			self.currPic.append(ptr)
 			self.ShowPicture()
 
+	def stopAnimation(self):
+		self.animTimer.stop()
+		self.animating = False
+		self.animatedPicture = False
+		self.pendingAnimated = False
+		self.picload.closeAnimation()
+
+	def startPendingAnimation(self):
+		if not self.pendingAnimated:
+			return
+		self.pendingAnimated = False
+		self.animating = True
+		if config.pic.infoline.value:
+			filename = self.filelist[self.index]
+			self["file"].setText("(%d/%d) %s" % (self.index + 1, self.maxentry + 1, filename.split("/")[-1]))
+		else:
+			self["file"].setText("")
+		self["point"].hide()
+		self.nextAnimatedFrame()
+
+	def nextAnimatedFrame(self):
+		if not self.animating:
+			return
+		ptr = self.picload.getNextAnimationFrame()
+		if ptr is None:
+			self.animTimer.stop()
+			self.animating = False
+			self.picload.closeAnimation()
+			return
+		self["pic"].instance.setPixmap(ptr.__deref__())
+		self.lastindex = self.index
+		self["point"].hide()
+		self.animTimer.start(max(20, self.picload.getAnimationFrameDuration()), True)
+
 	def start_decode(self):
-		self.picload.startDecode(self.filelist[self.index])
+		self.stopAnimation()
+		filename = self.filelist[self.index]
+		if filename.lower().endswith(".webp"):
+			frames = self.picload.openAnimation(filename)
+			if frames > 1:
+				self.animatedPicture = True
+				self.lastindex = self.index
+				self.pendingAnimated = True
+				if self.shownow:
+					self.startPendingAnimation()
+				return
+		self.picload.startDecode(filename)
 		self["point"].show()
 
 	def next(self):
@@ -537,6 +587,15 @@ class Pic_Full_View(Screen):
 		print("slide to next Picture index=" + str(self.lastindex))
 		if config.pic.loop.value == False and self.lastindex == self.maxentry:
 			self.PlayPause()
+			return
+		if self.pendingAnimated:
+			self.startPendingAnimation()
+			return
+		if self.animatedPicture:
+			self.index = self.lastindex
+			self.next()
+			self.start_decode()
+			return
 		self.shownow = True
 		self.ShowPicture()
 
@@ -553,10 +612,18 @@ class Pic_Full_View(Screen):
 		self.currPic = []
 		self.index = self.lastindex
 		self.prev()
-		self.start_decode()
 		self.shownow = True
+		self.start_decode()
 
 	def nextPic(self):
+		if self.pendingAnimated:
+			self.startPendingAnimation()
+			return
+		if self.animatedPicture:
+			self.index = self.lastindex
+			self.next()
+			self.start_decode()
+			return
 		self.shownow = True
 		self.ShowPicture()
 
@@ -569,6 +636,7 @@ class Pic_Full_View(Screen):
 		self.session.openWithCallback(self.setConf, Pic_Setup)
 
 	def Exit(self):
+		self.stopAnimation()
 		del self.picload
 
 		if config.usage.pic_resolution.value and (self.size_w, self.size_h) != eval(config.usage.pic_resolution.value):

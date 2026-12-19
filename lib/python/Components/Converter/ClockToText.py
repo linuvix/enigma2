@@ -19,15 +19,12 @@ class ClockToText(Converter):
 	AS_LENGTHSECONDS = 12
 	FULL_DATE = 13
 
-	# add: date, date as string, weekday, ...
-	# (whatever you need!)
-
 	def __init__(self, type):
 		Converter.__init__(self, type)
 
 		self.fix = ""
 		if ';' in type:
-			type, self.fix = type.split(';')
+			type, self.fix = type.split(';', 1)
 
 		if type == "WithSeconds":
 			self.type = self.WITH_SECONDS
@@ -59,21 +56,70 @@ class ClockToText(Converter):
 		else:
 			self.type = self.DEFAULT
 
+	def _fix_space(self, text, hour):
+		if "Proportional" in self.fix and hour < 10:
+			return " " + text
+		if "NoSpace" in self.fix:
+			return text.lstrip(' ')
+		return text
+
+	def _format_timestamp(self, timestamp):
+		"""Format one Unix timestamp using the selected clock/date format."""
+		try:
+			t = localtime(timestamp)
+		except (OverflowError, OSError, ValueError, TypeError):
+			return "OVFL"
+
+		if self.type == self.WITH_SECONDS:
+			return self._fix_space("%2d:%02d:%02d" % (
+				t.tm_hour, t.tm_min, t.tm_sec
+			), t.tm_hour)
+		elif self.type == self.DEFAULT:
+			return self._fix_space("%2d:%02d" % (
+				t.tm_hour, t.tm_min
+			), t.tm_hour)
+		elif self.type == self.DATE:
+			d = _("%A %e %B %Y")
+		elif self.type == self.FULL:
+			d = _("%a %e/%m  %-H:%M")
+		elif self.type == self.SHORT_DATE:
+			d = _("%a %e/%m")
+		elif self.type == self.LONG_DATE:
+			d = _("%A %e %B")
+		elif self.type == self.FULL_DATE:
+			d = _("%a %e %B %Y")
+		elif self.type == self.VFD:
+			d = _("%k:%M %e/%m")
+		elif self.type == self.FORMAT:
+			d = self.fmt_string
+		else:
+			return ""
+		return strftime(d, t)
+
 	@cached
 	def getText(self):
 		time = self.source.time
 		if time is None:
 			return ""
 
-		# add/remove 1st space
-		def fix_space(string):
-			if "Proportional" in self.fix and t.tm_hour < 10:
-				return " " + string
-			if "NoSpace" in self.fix:
-				return string.lstrip(' ')
-			return string
+		# EventTime:Times supplies exactly two Unix timestamps (start, end).
+		# Duration-oriented ClockToText modes do not apply to timestamp pairs.
+		if isinstance(time, tuple):
+			if len(time) != 2:
+				return ""
+			if self.type == self.TIMESTAMP:
+				return " - ".join(str(timestamp) for timestamp in time)
+			if self.type not in (
+				self.DEFAULT, self.WITH_SECONDS, self.DATE, self.FULL,
+				self.SHORT_DATE, self.LONG_DATE, self.FULL_DATE,
+				self.VFD, self.FORMAT
+			):
+				return ""
+			return " - ".join(
+				self._format_timestamp(timestamp) for timestamp in time
+			)
 
-		# handle durations
+		# Handle duration values exactly as in the original converter.
 		if self.type == self.IN_MINUTES:
 			return _("%d min") % (time / 60)
 		elif self.type == self.AS_LENGTH:
@@ -87,41 +133,12 @@ class ClockToText(Converter):
 		elif self.type == self.AS_LENGTHSECONDS:
 			if time < 0:
 				return ""
-			return "%d:%02d:%02d" % (time / 3600, time / 60 % 60, time % 60)
+			return "%d:%02d:%02d" % (
+				time / 3600, time / 60 % 60, time % 60
+			)
 		elif self.type == self.TIMESTAMP:
 			return str(time)
 
-		try:
-			t = localtime(time)
-		except OverflowError:
-			return "OVFL"
-
-		if self.type == self.WITH_SECONDS:
-			return fix_space("%2d:%02d:%02d" % (t.tm_hour, t.tm_min, t.tm_sec))
-		elif self.type == self.DEFAULT:
-			return fix_space("%2d:%02d" % (t.tm_hour, t.tm_min))
-		elif self.type == self.DATE:
-			# TRANSLATORS: full date representation dayname daynum monthname year in strftime() format! See 'man strftime'
-			d = _("%A %e %B %Y")
-		elif self.type == self.FULL:
-			# TRANSLATORS: long date representation short dayname daynum short monthname hour:minute in strftime() format! See 'man strftime'
-			d = _("%a %e/%m  %-H:%M")
-		elif self.type == self.SHORT_DATE:
-			# TRANSLATORS: short date representation short dayname daynum short monthname in strftime() format! See 'man strftime'
-			d = _("%a %e/%m")
-		elif self.type == self.LONG_DATE:
-			# TRANSLATORS: long date representations dayname daynum monthname in strftime() format! See 'man strftime'
-			d = _("%A %e %B")
-		elif self.type == self.FULL_DATE:
-			# TRANSLATORS: full date representations short dayname daynum monthname long year in strftime() format! See 'man strftime'
-			d = _("%a %e %B %Y")
-		elif self.type == self.VFD:
-			# TRANSLATORS: VFD hour:minute daynum short monthname in strftime() format! See 'man strftime'
-			d = _("%k:%M %e/%m")
-		elif self.type == self.FORMAT:
-			d = self.fmt_string
-		else:
-			return "???"
-		return strftime(d, t)
+		return self._format_timestamp(time)
 
 	text = property(getText)

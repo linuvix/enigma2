@@ -11,7 +11,9 @@ class ConsoleItem:
 		self.containers = containers
 		self.binary = binary
 		# Create a unique name
-		name = cmd
+		name = cmd[0] if isinstance(cmd, (list, tuple)) and cmd else cmd
+		if not isinstance(name, str):
+			name = str(name)
 		if name in containers:
 			name = str(cmd) + '@' + hex(id(self))
 		self.name = name
@@ -27,10 +29,10 @@ class ConsoleItem:
 		retval = self.container.execute(*cmd)
 		if retval:
 			self.finishedCB(retval)
-		if callback is None:
+		elif callback is None:
 			try:
 				os.waitpid(self.container.getPID(), 0)
-			except:
+			except OSError:
 				pass
 
 	def dataAvailCB(self, data):
@@ -61,11 +63,20 @@ class Console:
 		self.appContainers = {}
 		self.binary = binary
 
-	def ePopen(self, cmd, callback=None, extra_args=[]):
+	def ePopen(self, cmd, callback=None, extra_args=None):
+		if extra_args is None:
+			extra_args = []
 		print("[Console] command:", cmd)
 		return ConsoleItem(self.appContainers, cmd, callback, extra_args, self.binary)
 
-	def eBatch(self, cmds, callback, extra_args=[], debug=False):
+	def eBatch(self, cmds, callback, extra_args=None, debug=False):
+		cmds = list(cmds)
+		if extra_args is None:
+			extra_args = []
+		if not cmds:
+			if callback is not None:
+				callback(extra_args)
+			return
 		self.debug = debug
 		cmd = cmds.pop(0)
 		self.ePopen(cmd, self.eBatchCB, [cmds, callback, extra_args])
@@ -77,7 +88,7 @@ class Console:
 		if cmds:
 			cmd = cmds.pop(0)
 			self.ePopen(cmd, self.eBatchCB, [cmds, callback, extra_args])
-		else:
+		elif callback is not None:
 			callback(extra_args)
 
 	def kill(self, name):
