@@ -89,7 +89,7 @@ static std::string dreamsource_pipeline_description(int fd, int bitrate)
 	int bitrate_kbit = bitrate > 0 ? (bitrate > 10000 ? bitrate / 1000 : bitrate) : 8000;
 
 	std::ostringstream pipeline;
-	pipeline << "mpegtsmux name=mux alignment=7 ! fdsink fd=" << fd << " sync=false async=false "
+	pipeline << "mpegtsmux name=mux alignment=7 ! fdsink fd=" << fd << " sync=false async=false closefd=false "
 		<< "dreamvideosource name=dreamvideosource0 bitrate=" << bitrate_kbit << " input-mode="
 		<< dreamsource_input_mode_hdmi_in << " ! "
 		<< "h264parse config-interval=-1";
@@ -778,11 +778,40 @@ void eEncoder::EncoderContext::threadDreamSource(void)
 		eWarning("[eEncoder][Dreamsource] unable to get GStreamer bus");
 		goto out;
 	}
-	if (gst_element_set_state(pipeline, GST_STATE_PLAYING) == GST_STATE_CHANGE_FAILURE)
+	GstStateChangeReturn state_result = gst_element_set_state(pipeline, GST_STATE_PLAYING);
+	if (state_result == GST_STATE_CHANGE_FAILURE)
 	{
-		eWarning("[eEncoder][Dreamsource] failed to set pipeline to PLAYING");
+		GstMessage *message = gst_bus_pop_filtered(bus, (GstMessageType)(GST_MESSAGE_ERROR | GST_MESSAGE_WARNING));
+		if (message)
+		{
+			dreamsource_log_message(message);
+			gst_message_unref(message);
+		}
+		eWarning("[eEncoder][Dreamsource] failed to set pipeline to PLAYING (state result=%d)", state_result);
 		goto out;
 	}
+
+	if (state_result == GST_STATE_CHANGE_ASYNC)
+	{
+		GstState current = GST_STATE_NULL;
+		GstState pending = GST_STATE_VOID_PENDING;
+		state_result = gst_element_get_state(pipeline, &current, &pending, 5 * GST_SECOND);
+		eDebug("[eEncoder][Dreamsource] pipeline state after startup: result=%d current=%s pending=%s",
+			state_result, gst_element_state_get_name(current), gst_element_state_get_name(pending));
+		if (state_result == GST_STATE_CHANGE_FAILURE)
+		{
+			GstMessage *message = gst_bus_pop_filtered(bus, (GstMessageType)(GST_MESSAGE_ERROR | GST_MESSAGE_WARNING));
+			if (message)
+			{
+				dreamsource_log_message(message);
+				gst_message_unref(message);
+			}
+			eWarning("[eEncoder][Dreamsource] pipeline failed while transitioning to PLAYING");
+			goto out;
+		}
+	}
+	else
+		eDebug("[eEncoder][Dreamsource] pipeline accepted PLAYING state (result=%d)", state_result);
 
 	while (state == state_running)
 	{
