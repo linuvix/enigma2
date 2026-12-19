@@ -752,6 +752,7 @@ void eEncoder::EncoderContext::threadDreamSource(void)
 	GstElement *pipeline = NULL;
 	GstBus *bus = NULL;
 	GError *error = NULL;
+	GstStateChangeReturn state_result = GST_STATE_CHANGE_FAILURE;
 	hasStarted();
 
 	if (output_fd < 0)
@@ -778,7 +779,7 @@ void eEncoder::EncoderContext::threadDreamSource(void)
 		eWarning("[eEncoder][Dreamsource] unable to get GStreamer bus");
 		goto out;
 	}
-	GstStateChangeReturn state_result = gst_element_set_state(pipeline, GST_STATE_PLAYING);
+	state_result = gst_element_set_state(pipeline, GST_STATE_PLAYING);
 	if (state_result == GST_STATE_CHANGE_FAILURE)
 	{
 		GstMessage *message = gst_bus_pop_filtered(bus, (GstMessageType)(GST_MESSAGE_ERROR | GST_MESSAGE_WARNING));
