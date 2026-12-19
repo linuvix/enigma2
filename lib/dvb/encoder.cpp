@@ -89,22 +89,22 @@ static std::string dreamsource_pipeline_description(int fd, int bitrate)
 	int bitrate_kbit = bitrate > 0 ? (bitrate > 10000 ? bitrate / 1000 : bitrate) : 8000;
 
 	std::ostringstream pipeline;
-	pipeline << "mpegtsmux name=mux alignment=7 ! fdsink fd=" << fd << " sync=false async=false "
+	pipeline << "mpegtsmux name=mux alignment=7 ! fdsink name=recordingsink fd=" << fd << " sync=false async=false "
 		<< "dreamvideosource name=dreamvideosource0 bitrate=" << bitrate_kbit << " input-mode="
 		<< dreamsource_input_mode_hdmi_in << " ! "
-		<< "h264parse config-interval=-1";
+		<< "h264parse name=videoparser config-interval=-1";
 	GstElementFactory *timestamper = gst_element_factory_find("h264timestamper");
 	if (timestamper)
 	{
-		pipeline << " ! h264timestamper";
+		pipeline << " ! h264timestamper name=videotimestamper";
 		gst_object_unref(timestamper);
 	}
 	pipeline << " ! video/x-h264,stream-format=byte-stream,alignment=au ! "
-		<< "queue max-size-buffers=0 max-size-bytes=0 max-size-time=5000000000 ! mux. "
+		<< "queue name=videoqueue max-size-buffers=0 max-size-bytes=0 max-size-time=5000000000 ! mux. "
 		<< "dreamaudiosource name=dreamaudiosource0 bitrate=96 input-mode="
-		<< dreamsource_input_mode_hdmi_in << " ! aacparse ! "
+		<< dreamsource_input_mode_hdmi_in << " ! aacparse name=audioparser ! "
 		<< "audio/mpeg,mpegversion=4,stream-format=adts,rate=48000 ! "
-		<< "queue max-size-buffers=0 max-size-bytes=0 max-size-time=5000000000 ! mux.";
+		<< "queue name=audioqueue max-size-buffers=0 max-size-bytes=0 max-size-time=5000000000 ! mux.";
 	return pipeline.str();
 }
 
@@ -796,7 +796,27 @@ void eEncoder::EncoderContext::threadDreamSource(void)
 			}
 		}
 		else
+		{
 			eWarning("[eEncoder][Dreamsource] pipeline returned FAILURE without an ERROR/WARNING message on the bus");
+			/* Some source plugins fail their state transition without posting a bus message.
+			 * Query each named element to identify which one rejected the transition. */
+			const char *element_names[] = { "dreamvideosource0", "dreamaudiosource0",
+				"videoparser", "videotimestamper", "audioparser", "videoqueue",
+				"audioqueue", "mux", "recordingsink" };
+			for (unsigned int i = 0; i < sizeof(element_names) / sizeof(element_names[0]); ++i)
+			{
+				GstElement *element = gst_bin_get_by_name(GST_BIN(pipeline), element_names[i]);
+				if (!element)
+					continue;
+				GstState current = GST_STATE_NULL;
+				GstState pending = GST_STATE_VOID_PENDING;
+				GstStateChangeReturn element_result = gst_element_get_state(element, &current, &pending, 0);
+				eWarning("[eEncoder][Dreamsource] element %s state result=%d current=%s pending=%s",
+					element_names[i], element_result, gst_element_state_get_name(current),
+					gst_element_state_get_name(pending));
+				gst_object_unref(element);
+			}
+		}
 		eWarning("[eEncoder][Dreamsource] failed to set pipeline to PLAYING (state result=%d)", state_result);
 		goto out;
 	}
