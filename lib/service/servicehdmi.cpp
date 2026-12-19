@@ -295,7 +295,7 @@ RESULT eServiceHDMIRecord::stop()
 	if (m_state == statePrepared)
 	{
 		m_thread = NULL;
-		if (!m_simulate && eEncoder::getInstance())
+		if (!m_simulate && m_encoder_fd >= 0 && eEncoder::getInstance())
 			eEncoder::getInstance()->freeEncoder(m_encoder_fd);
 		m_encoder_fd = -1;
 		m_state = stateIdle;
@@ -306,13 +306,13 @@ RESULT eServiceHDMIRecord::stop()
 
 int eServiceHDMIRecord::doPrepare()
 {
-	if (!m_simulate && m_encoder_fd < 0)
-	{
-		if (eEncoder::getInstance())
-			m_encoder_fd = eEncoder::getInstance()->allocateHDMIEncoder(m_ref.toString(), m_buffersize);
-		if (m_encoder_fd < 0)
-			return -1;
-	}
+	/*
+	 * Do not start the HDMI encoder during prepare(). Enigma2 may prepare a
+	 * recording well before it actually starts; starting the live GStreamer
+	 * pipeline here can fill its pipe before the recorder has a reader.
+	 * Allocate the encoder in doRecord(), immediately before starting the
+	 * recording thread.
+	 */
 	m_state = statePrepared;
 	return 0;
 }
@@ -340,10 +340,24 @@ int eServiceHDMIRecord::doRecord()
 			return errOpenRecordFile;
 		}
 
+		m_target_fd = fd;
+		if (m_encoder_fd < 0)
+		{
+			if (eEncoder::getInstance())
+				m_encoder_fd = eEncoder::getInstance()->allocateHDMIEncoder(m_ref.toString(), m_buffersize);
+			if (m_encoder_fd < 0)
+			{
+				eWarning("[eServiceHDMIRecord] unable to allocate HDMI-IN encoder");
+				::close(m_target_fd);
+				m_target_fd = -1;
+				m_error = errTuneFailed;
+				m_event((iRecordableService*)this, evRecordFailed);
+				return -1;
+			}
+		}
+
 		m_thread = new eDVBRecordFileThread(188, 20, m_buffersize);
 		m_thread->setTargetFD(fd);
-
-		m_target_fd = fd;
 	}
 
 	eDebug("[eServiceHDMIRecord] start recording...");
