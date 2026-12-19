@@ -14,7 +14,7 @@
 
 #ifdef HAVE_HDMIIN_DM
 #include <fcntl.h>
-#include <cstring>
+#include <string.h>
 
 static const char *proc_hdmi_rx_monitor = "/proc/stb/hdmi-rx/0/hdmi_rx_monitor";
 static const char *proc_hdmi_rx_monitor_audio = "/proc/stb/audio/hdmi_rx_monitor";
@@ -239,6 +239,7 @@ DEFINE_REF(eServiceHDMIRecord);
 
 eServiceHDMIRecord::eServiceHDMIRecord(const eServiceReference &ref)
 {
+	m_simulate = false;
 	m_ref = ref;
 	m_state = stateIdle;
 	m_target_fd = -1;
