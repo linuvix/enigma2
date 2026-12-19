@@ -782,12 +782,21 @@ void eEncoder::EncoderContext::threadDreamSource(void)
 	state_result = gst_element_set_state(pipeline, GST_STATE_PLAYING);
 	if (state_result == GST_STATE_CHANGE_FAILURE)
 	{
-		GstMessage *message = gst_bus_pop_filtered(bus, (GstMessageType)(GST_MESSAGE_ERROR | GST_MESSAGE_WARNING));
+		/* Source elements can post their failure details just after set_state() returns. */
+		GstMessage *message = gst_bus_timed_pop_filtered(bus, 2 * GST_SECOND,
+			(GstMessageType)(GST_MESSAGE_ERROR | GST_MESSAGE_WARNING));
 		if (message)
 		{
 			dreamsource_log_message(message);
 			gst_message_unref(message);
+			while ((message = gst_bus_pop_filtered(bus, (GstMessageType)(GST_MESSAGE_ERROR | GST_MESSAGE_WARNING))))
+			{
+				dreamsource_log_message(message);
+				gst_message_unref(message);
+			}
 		}
+		else
+			eWarning("[eEncoder][Dreamsource] pipeline returned FAILURE without an ERROR/WARNING message on the bus");
 		eWarning("[eEncoder][Dreamsource] failed to set pipeline to PLAYING (state result=%d)", state_result);
 		goto out;
 	}
