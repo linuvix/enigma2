@@ -83,9 +83,6 @@ private:
 	bool m_noaudio;
 #ifdef HAVE_HDMIIN_DM
 	bool m_hdmiin_active;
-	std::string m_video_mode;
-	std::string m_video_mode_50;
-	std::string m_video_mode_60;
 #endif
 	ePtr<iTSMPEGDecoder> m_decoder;
 };
