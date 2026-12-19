@@ -149,7 +149,7 @@ RESULT eServiceHDMI::start()
 
 		/* DM920 HDMI-IN is supported up to 1080p. Keep the output mode
 		 * within the HDMI receiver's supported range while it is active. */
-		if (access(proc_video_mode, W_OK) == 0)
+		if (!m_video_mode.empty() && access(proc_video_mode, W_OK) == 0)
 			CFile::write(proc_video_mode, "1080p");
 		if (!m_video_mode_50.empty())
 			CFile::write(proc_video_mode_50, "1080p");
@@ -159,10 +159,14 @@ RESULT eServiceHDMI::start()
 		if (!m_noaudio && access(proc_hdmi_rx_monitor_audio, W_OK) == 0)
 			CFile::write(proc_hdmi_rx_monitor_audio, "on");
 		if (access(proc_hdmi_rx_monitor, W_OK) == 0)
-			CFile::write(proc_hdmi_rx_monitor, "on");
+		{
+			if (CFile::write(proc_hdmi_rx_monitor, "on") >= 0)
+				m_hdmiin_active = true;
+			else
+				eWarning("[eServiceHDMI] cannot enable DM HDMI receiver: %m");
+		}
 		else
 			eWarning("[eServiceHDMI] DM HDMI receiver control %s is unavailable", proc_hdmi_rx_monitor);
-		m_hdmiin_active = true;
 	}
 #else
 	m_decoder = new eTSMPEGDecoder(NULL, m_decoder_index);
