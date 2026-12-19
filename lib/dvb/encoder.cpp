@@ -89,7 +89,7 @@ static std::string dreamsource_pipeline_description(int fd, int bitrate)
 	int bitrate_kbit = bitrate > 0 ? (bitrate > 10000 ? bitrate / 1000 : bitrate) : 8000;
 
 	std::ostringstream pipeline;
-	pipeline << "mpegtsmux name=mux alignment=7 ! fdsink fd=" << fd << " sync=false async=false closefd=false "
+	pipeline << "mpegtsmux name=mux alignment=7 ! fdsink fd=" << fd << " sync=false async=false "
 		<< "dreamvideosource name=dreamvideosource0 bitrate=" << bitrate_kbit << " input-mode="
 		<< dreamsource_input_mode_hdmi_in << " ! "
 		<< "h264parse config-interval=-1";
