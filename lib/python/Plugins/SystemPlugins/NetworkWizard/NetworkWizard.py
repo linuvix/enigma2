@@ -33,8 +33,10 @@ class NetworkWizard(WizardLanguage, Rc):
 		</screen>"""
 
 	def __init__(self, session, interface=None):
+		self._closing = False
 		self.xmlfile = resolveFilename(SCOPE_PLUGINS, "SystemPlugins/NetworkWizard/networkwizard.xml")
 		WizardLanguage.__init__(self, session, showSteps=False, showStepSlider=False)
+		self.onClose.append(self._markClosing)
 		Rc.__init__(self)
 		self.session = session
 		self["wizard"] = Pixmap()
@@ -68,6 +70,9 @@ class NetworkWizard(WizardLanguage, Rc):
 		self.rescanTimer.callback.append(self.rescanTimerFired)
 		self.getInstalledInterfaceCount()
 		self.isWlanPluginInstalled()
+
+	def _markClosing(self):
+		self._closing = True
 
 	def exitWizardQuestion(self, ret=False):
 		if (ret):
@@ -177,6 +182,8 @@ class NetworkWizard(WizardLanguage, Rc):
 			self.resetNetworkConfigFinished(False)
 
 	def resetNetworkConfigFinished(self, data):
+		if self._closing:
+			return
 		if data:
 			self.currStep = self.getStepWithID(self.NextStep)
 			self.afterAsyncCode()
@@ -185,11 +192,15 @@ class NetworkWizard(WizardLanguage, Rc):
 			self.afterAsyncCode()
 
 	def resetNetworkConfigCB(self, callback, iface):
+		if self._closing:
+			return
 		if callback is not None:
 			if callback:
 				iNetwork.getInterfaces(self.getInterfacesFinished)
 
 	def getInterfacesFinished(self, data):
+		if self._closing:
+			return
 		if data:
 			self.isInterfaceUp = iNetwork.getAdapterAttribute(self.selectedInterface, 'up') is True
 			self.resetRef.close(True)
@@ -205,6 +216,8 @@ class NetworkWizard(WizardLanguage, Rc):
 			self.checkNetwork()
 
 	def AdapterSetupEndCB(self, data):
+		if self._closing:
+			return
 		if data:
 			if iNetwork.isWirelessInterface(self.selectedInterface):
 				if self.WlanPluginInstalled:
@@ -218,6 +231,8 @@ class NetworkWizard(WizardLanguage, Rc):
 				self.afterAsyncCode()
 
 	def AdapterSetupEndFinished(self, data):
+		if self._closing:
+			return
 		if data <= 2:
 			self.InterfaceState = True
 		else:
@@ -225,6 +240,8 @@ class NetworkWizard(WizardLanguage, Rc):
 		self.AdapterRef.close(True)
 
 	def checkWlanStateCB(self, data, status):
+		if self._closing:
+			return
 		if data is not None:
 			if data:
 				if status is not None:
@@ -248,6 +265,8 @@ class NetworkWizard(WizardLanguage, Rc):
 		self.checkRef = self.session.openWithCallback(self.checkNetworkCB, MessageBox, _("Please wait while we test your network..."), type=MessageBox.TYPE_INFO, enable_input=False)
 
 	def checkNetworkCB(self, data):
+		if self._closing:
+			return
 		if data:
 			if iNetwork.isWirelessInterface(self.selectedInterface):
 				if self.WlanPluginInstalled:
@@ -261,6 +280,8 @@ class NetworkWizard(WizardLanguage, Rc):
 				self.afterAsyncCode()
 
 	def checkNetworkStateCB(self, data):
+		if self._closing:
+			return
 		if data <= 2:
 			self.InterfaceState = True
 		else:
@@ -268,10 +289,14 @@ class NetworkWizard(WizardLanguage, Rc):
 		self.checkRef.close(True)
 
 	def rescanTimerFired(self):
+		if self._closing:
+			return
 		self.rescanTimer.stop()
 		self.updateAPList()
 
 	def updateAPList(self):
+		if self._closing:
+			return
 		self.oldlist = self.APList
 		self.newAPlist = []
 		newList = []

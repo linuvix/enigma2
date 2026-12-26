@@ -1,3 +1,15 @@
+import traceback
+
+
+def _safeCallback(callback, *args):
+	"""Run an extension callback without breaking Enigma2 event dispatch."""
+	try:
+		callback(*args)
+	except Exception:
+		print("[ServiceEventTracker] Exception in extension callback:")
+		traceback.print_exc()
+
+
 InfoBarCount = 0
 
 
@@ -18,8 +30,8 @@ class InfoBarBase:
 
 	@staticmethod
 	def infoBarOpened(infobar):
-		for x in InfoBarBase.onInfoBarOpened:
-			x(infobar)
+		for x in tuple(InfoBarBase.onInfoBarOpened):
+			_safeCallback(x, infobar)
 
 	@staticmethod
 	def connectInfoBarClosed(fnc):
@@ -33,10 +45,13 @@ class InfoBarBase:
 
 	@staticmethod
 	def infoBarClosed(infobar):
-		for x in InfoBarBase.onInfoBarClosed:
-			x(infobar)
+		for x in tuple(InfoBarBase.onInfoBarClosed):
+			_safeCallback(x, infobar)
 
 	def __init__(self, steal_current_service=False):
+		# Some third-party screens expect this OpenViX-compatible attribute even
+		# when they do not inherit InfoBarShowHide.
+		self.av_config = {}
 		if steal_current_service:
 			ServiceEventTracker.setActiveInfoBar(self, None, None)
 		else:
@@ -68,24 +83,28 @@ class ServiceEventTracker:
 		func_list = set.EventMap.setdefault(evt, [])
 		if func_list:
 			nav = set.navcore
+			if nav is None:
+				return
 			cur_ref = nav.getCurrentlyPlayingServiceOrGroup()
-			old_service_running = set.oldRef and cur_ref and cur_ref == set.oldRef and set.oldServiceStr == nav.getCurrentService().getPtrString()
+			current_service = nav.getCurrentService()
+			current_service_str = current_service and hasattr(current_service, "getPtrString") and current_service.getPtrString()
+			old_service_running = bool(set.oldRef and cur_ref and cur_ref == set.oldRef and set.oldServiceStr and set.oldServiceStr == current_service_str)
 			if not old_service_running and set.oldServiceStr:
 				set.oldServiceStr = None
 				set.oldRef = None
-			ssize = set.InfoBarStackSize
+			ssize = min(set.InfoBarStackSize, len(set.InfoBarStack))
 			stack = set.InfoBarStack
-			for func in func_list:
+			for func in tuple(func_list):
 				if (func[0] or  # let pass all events to screens not derived from InfoBarBase
-					(not old_service_running and stack[ssize - 1] == func[1]) or # let pass events from currently running service just to current active screen (derived from InfoBarBase)
+					(not old_service_running and ssize > 0 and stack[ssize - 1] == func[1]) or # let pass events from currently running service just to current active screen (derived from InfoBarBase)
 					(old_service_running and ssize > 1 and stack[ssize - 2] == func[1])): # let pass events from old running service just to previous active screen (derived from InfoBarBase)
-					func[2]()
+					_safeCallback(func[2])
 
 	@staticmethod
 	def setActiveInfoBar(infobar, old_service, old_ref):
 		set = ServiceEventTracker
 		set.oldRef = old_ref
-		set.oldServiceStr = old_service and old_service.getPtrString()
+		set.oldServiceStr = old_service and hasattr(old_service, "getPtrString") and old_service.getPtrString()
 		assert infobar not in set.InfoBarStack, "FATAL: Infobar '" + str(infobar) + "' is already active!"
 		set.InfoBarStack.append(infobar)
 		set.InfoBarStackSize += 1
@@ -99,9 +118,9 @@ class ServiceEventTracker:
 			nav = set.navcore
 			set.InfoBarStackSize -= 1
 			del stack[set.InfoBarStackSize]
-			old_service = nav.getCurrentService()
-			set.oldServiceStr = old_service and old_service.getPtrString()
-			set.oldRef = nav.getCurrentlyPlayingServiceOrGroup()
+			old_service = nav and nav.getCurrentService()
+			set.oldServiceStr = old_service and hasattr(old_service, "getPtrString") and old_service.getPtrString()
+			set.oldRef = nav and nav.getCurrentlyPlayingServiceOrGroup()
 #			if set.InfoBarStackSize:
 #				print "ServiceEventTracker reset active '" + str(stack[set.InfoBarStackSize-1]) + "'"
 
@@ -121,4 +140,6 @@ class ServiceEventTracker:
 	def __del_event(self):
 		EventMap = ServiceEventTracker.EventMap.setdefault
 		for x in self.__eventmap.items():
-			EventMap(x[0], []).remove((self.__passall, self.__screen, x[1]))
+			entry = (self.__passall, self.__screen, x[1])
+			if entry in EventMap(x[0], []):
+				EventMap(x[0], []).remove(entry)

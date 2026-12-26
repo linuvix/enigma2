@@ -47,7 +47,7 @@ class PlaylistIOInternal(PlaylistIO):
 	def open(self, filename):
 		self.clear()
 		try:
-			file = open(filename, "r")
+			file = open(filename, "r", encoding="utf-8", errors="surrogateescape")
 		except IOError:
 			return None
 		while True:
@@ -63,7 +63,7 @@ class PlaylistIOInternal(PlaylistIO):
 
 	def save(self, filename=None):
 		print("Writing playlist into file", filename)
-		file = open(filename, "w")
+		file = open(filename, "w", encoding="utf-8", errors="surrogateescape")
 		for x in self.list:
 			file.write(str(x) + "\n")
 		file.close()

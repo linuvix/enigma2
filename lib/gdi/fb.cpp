@@ -9,382 +9,587 @@
 
 #include <lib/gdi/fb.h>
 
-#ifdef HAVE_HIFBLAYER
-#include "hifb.h"
-#endif
-
 #ifndef FBIO_WAITFORVSYNC
 #define FBIO_WAITFORVSYNC _IOW('F', 0x20, uint32_t)
 #endif
 
-#ifndef FBIO_BLIT
+#ifdef CONFIG_ION
+
+#include <lib/gdi/accel.h>
+#include <interfaces/ion.h>
+#define ION_HEAP_TYPE_BMEM      (ION_HEAP_TYPE_CUSTOM + 1)
+#define ION_HEAP_ID_MASK        (1 << ION_HEAP_TYPE_BMEM)
+
+// This pool is one upfront ION_IOC_ALLOC() call at boot that PERMANENTLY
+// reserves this much from the system-wide ION heap, regardless of how much
+// of it gAccel's own sub-allocator is actually using at any given moment
+// (accel.cpp's accelAlloc()/accelFree() only manage USERSPACE bookkeeping
+// within this already-reserved block - they never give any of it back to
+// the system). Previously shrunk to 8MB on GLES specifically to leave the
+// vendor GPU driver's own internal ION/texture allocations more headroom -
+// that was working around symptoms of a real bug (gEGLDC::executeBlit() and
+// friends leaking a gPixmap AddRef() and its opcode struct on every draw,
+// see gegldc.cpp - fixed now), not an actual capacity shortfall, so back to
+// the same 32MB both renderers have always safely used as sole/primary
+// consumer.
+#define ACCEL_MEM_SIZE          (32*1024*1024)
+
+#elif !defined(FBIO_BLIT)
+
 #define FBIO_SET_MANUAL_BLIT _IOW('F', 0x21, __u8)
 #define FBIO_BLIT 0x22
+
 #endif
 
 fbClass *fbClass::instance;
+void (*fbClass::lockChanged)(bool) = NULL;
 
 fbClass *fbClass::getInstance()
 {
-	return instance;
+    return instance;
 }
 
 fbClass::fbClass(const char *fb)
 {
-	m_manual_blit=-1;
-	instance=this;
-	locked=0;
-	lfb=0;
-	m_lfb_base=0;
+    m_manual_blit = -1;
+    instance = this;
+    locked = 0;
+    lfb = 0;
+    available = 0;
+    cmap.start = 0;
+    cmap.len = 256;
+    cmap.red = red;
+    cmap.green = green;
+    cmap.blue = blue;
+    cmap.transp = trans;
 
-	available=0;
-	m_available_total=0;
+#ifdef CONFIG_ION
+    int ion;
+#endif
 
-	m_phys_mem=0;
-	m_phys_mem_base=0;
+    fbFd = open(fb, O_RDWR);
+    if (fbFd < 0)
+    {
+        eDebug("[fb] %s %m", fb);
+        goto nolfb;
+    }
 
-	cmap.start=0;
-	cmap.len=256;
-	cmap.red=red;
-	cmap.green=green;
-	cmap.blue=blue;
-	cmap.transp=trans;
+    if (ioctl(fbFd, FBIOGET_VSCREENINFO, &screeninfo) < 0)
+    {
+        eDebug("[fb] FBIOGET_VSCREENINFO: %m");
+        goto nolfb;
+    }
 
-	fbFd=open(fb, O_RDWR);
-	if (fbFd<0)
-	{
-		eDebug("[fb] %s %m", fb);
-		goto nolfb;
-	}
+    fb_fix_screeninfo fix;
+    if (ioctl(fbFd, FBIOGET_FSCREENINFO, &fix) < 0)
+    {
+        eDebug("[fb] FBIOGET_FSCREENINFO: %m");
+        goto nolfb;
+    }
 
+    available = fix.smem_len;
+    m_phys_mem = fix.smem_start;
 
-	if (ioctl(fbFd, FBIOGET_VSCREENINFO, &screeninfo)<0)
-	{
-		eDebug("[fb] FBIOGET_VSCREENINFO: %m");
-		goto nolfb;
-	}
+    eDebug("[fb] %s: %dk video mem", fb, available / 1024);
 
-	fb_fix_screeninfo fix;
-	if (ioctl(fbFd, FBIOGET_FSCREENINFO, &fix)<0)
-	{
-		eDebug("[fb] FBIOGET_FSCREENINFO: %m");
-		goto nolfb;
-	}
+#if defined(CONFIG_ION)
 
-	m_available_total = fix.smem_len;
-	m_phys_mem_base = fix.smem_start;
-	available = m_available_total;
-	m_phys_mem = m_phys_mem_base;
-	eDebug("[fb] %s: %dk video mem", fb, m_available_total/1024);
-	m_lfb_base=(unsigned char*)mmap(0, m_available_total, PROT_WRITE|PROT_READ, MAP_SHARED, fbFd, 0);
-	lfb = m_lfb_base;
-	if (!m_lfb_base)
-	{
-		eDebug("[fb] mmap: %m");
-		goto nolfb;
-	}
+    /* Allocate acceleration memory independently from the framebuffer */
+    ion = open("/dev/ion", O_RDWR | O_CLOEXEC);
+    if (ion >= 0)
+    {
+        struct ion_allocation_data alloc_data;
+        struct ion_fd_data share_data;
+        struct ion_handle_data free_data;
+        struct ion_phys_data phys_data;
+        int ret;
+        unsigned char *lion;
 
-	showConsole(0);
+        eDebug("[fb] Using ION allocator");
 
-	enableManualBlit();
-	return;
+        memset(&alloc_data, 0, sizeof(alloc_data));
+        alloc_data.len = ACCEL_MEM_SIZE;
+        alloc_data.align = 4096;
+        alloc_data.heap_id_mask = ION_HEAP_ID_MASK;
+
+        ret = ioctl(ion, ION_IOC_ALLOC, &alloc_data);
+        if (ret < 0)
+        {
+            eDebug("[fb] ION_IOC_ALLOC failed");
+            eFatal("[fb] failed to allocate accel memory!!!");
+            close(ion);
+            goto nolfb;
+        }
+
+        memset(&phys_data, 0, sizeof(phys_data));
+        phys_data.handle = alloc_data.handle;
+
+        ret = ioctl(ion, ION_IOC_PHYS, &phys_data);
+        if (ret < 0)
+        {
+            eDebug("[fb] ION_IOC_PHYS failed");
+            goto err_ioc_free;
+        }
+
+        memset(&share_data, 0, sizeof(share_data));
+        share_data.handle = alloc_data.handle;
+
+        ret = ioctl(ion, ION_IOC_SHARE, &share_data);
+        if (ret < 0)
+        {
+            eDebug("[fb] ION_IOC_SHARE failed");
+            goto err_ioc_free;
+        }
+
+        memset(&free_data, 0, sizeof(free_data));
+        free_data.handle = alloc_data.handle;
+
+        if (ioctl(ion, ION_IOC_FREE, &free_data) < 0)
+            eDebug("[fb] ION_IOC_FREE failed");
+
+        m_accel_fd = share_data.fd;
+
+        lion = (unsigned char*)mmap(0,
+            ACCEL_MEM_SIZE,
+            PROT_WRITE | PROT_READ,
+            MAP_SHARED,
+            share_data.fd,
+            0);
+
+        if (lion != MAP_FAILED)
+        {
+            eDebug("[fb] %dkB available for acceleration surfaces (via ION).",
+                ACCEL_MEM_SIZE / 1024);
+
+            m_accel_phys_addr = phys_data.addr;
+            gAccel::getInstance()->setAccelMemorySpace(
+                lion, phys_data.addr, ACCEL_MEM_SIZE);
+        }
+        else
+        {
+            close(m_accel_fd);
+            eDebug("[fb] mmap lion failed");
+
+err_ioc_free:
+            eFatal("[fb] failed to allocate accel memory via ION!!!");
+
+            m_accel_fd = -1;
+
+            memset(&free_data, 0, sizeof(free_data));
+            free_data.handle = alloc_data.handle;
+
+            if (ioctl(ion, ION_IOC_FREE, &free_data) < 0)
+                eDebug("[fb] ION_IOC_FREE %m");
+        }
+
+        close(ion);
+    }
+    else
+    {
+        eFatal("[fb] failed to open ION device node! no allocate accel memory available !!");
+        m_accel_fd = -1;
+    }
+
+#else
+
+    eDebug("[fb] %dk video mem", available / 1024);
+
+    lfb = (unsigned char*)mmap(0,
+        available,
+        PROT_WRITE | PROT_READ,
+        MAP_SHARED,
+        fbFd,
+        0);
+
+    if (lfb == MAP_FAILED)
+    {
+        lfb = 0;
+        eDebug("[fb] mmap %m");
+        goto nolfb;
+    }
+
+#endif
+
+    showConsole(0);
+
+    enableManualBlit();
+    return;
+
 nolfb:
-	if (fbFd >= 0)
-	{
-		::close(fbFd);
-		fbFd = -1;
-	}
-	eDebug("[fb] framebuffer %s not available", fb);
-	return;
+    if (fbFd >= 0)
+    {
+        ::close(fbFd);
+        fbFd = -1;
+    }
+
+    eDebug("[fb] framebuffer not available");
+    return;
 }
 
 int fbClass::showConsole(int state)
 {
-	int fd=open("/dev/tty0", O_RDWR);
-	if(fd>=0)
-	{
-		if(ioctl(fd, KDSETMODE, state?KD_TEXT:KD_GRAPHICS)<0)
-		{
-			eDebug("[fb] setting /dev/tty0 status failed.");
-		}
-		close(fd);
-	}
-	return 0;
+    int fd = open("/dev/tty0", O_RDWR);
+
+    if (fd >= 0)
+    {
+        if (ioctl(fd, KDSETMODE, state ? KD_TEXT : KD_GRAPHICS) < 0)
+            eDebug("[fb] setting /dev/tty0 status failed.");
+
+        close(fd);
+    }
+
+    return 0;
 }
 
 int fbClass::SetMode(int nxRes, int nyRes, int nbpp)
 {
-	if (fbFd < 0) return -1;
-	screeninfo.xres_virtual=screeninfo.xres=nxRes;
-	screeninfo.yres_virtual=(screeninfo.yres=nyRes)*2;
-	screeninfo.height=0;
-	screeninfo.width=0;
-	screeninfo.xoffset=screeninfo.yoffset=0;
-	screeninfo.bits_per_pixel=nbpp;
+    if (fbFd < 0)
+        return -1;
 
-	switch (nbpp) {
-	case 16:
-		// ARGB 1555
-		screeninfo.transp.offset = 15;
-		screeninfo.transp.length = 1;
-		screeninfo.red.offset = 10;
-		screeninfo.red.length = 5;
-		screeninfo.green.offset = 5;
-		screeninfo.green.length = 5;
-		screeninfo.blue.offset = 0;
-		screeninfo.blue.length = 5;
-		break;
-	case 32:
-		// ARGB 8888
-		screeninfo.transp.offset = 24;
-		screeninfo.transp.length = 8;
-		screeninfo.red.offset = 16;
-		screeninfo.red.length = 8;
-		screeninfo.green.offset = 8;
-		screeninfo.green.length = 8;
-		screeninfo.blue.offset = 0;
-		screeninfo.blue.length = 8;
-		break;
-	}
+#ifdef CONFIG_ION
+    /* Unmap old framebuffer using its previous dimensions */
+    if (lfb)
+    {
+        munmap(lfb,
+            (size_t)stride * (size_t)screeninfo.yres_virtual);
+        lfb = 0;
+    }
+#endif
 
-	if (ioctl(fbFd, FBIOPUT_VSCREENINFO, &screeninfo)<0)
-	{
-		// try single buffering
-		screeninfo.yres_virtual=screeninfo.yres=nyRes;
+    screeninfo.xres_virtual = screeninfo.xres = nxRes;
 
-		if (ioctl(fbFd, FBIOPUT_VSCREENINFO, &screeninfo)<0)
-		{
-			eDebug("[fb] FBIOPUT_VSCREENINFO: %m");
-			return -1;
-		}
-		eDebug("[fb] double buffering not available.");
-	} else
-		eDebug("[fb] double buffering available!");
+#if defined(CONFIG_ION)
+    screeninfo.yres = nyRes;
+    screeninfo.yres_virtual = nyRes * 3;
+#else
+    screeninfo.yres_virtual = (screeninfo.yres = nyRes) * 2;
+#endif
 
-	m_number_of_pages = screeninfo.yres_virtual / nyRes;
+    screeninfo.activate = FB_ACTIVATE_ALL;
+    screeninfo.height = 0;
+    screeninfo.width = 0;
+    screeninfo.xoffset = screeninfo.yoffset = 0;
+    screeninfo.bits_per_pixel = nbpp;
 
-	ioctl(fbFd, FBIOGET_VSCREENINFO, &screeninfo);
+    switch (nbpp)
+    {
+        case 16:
+            // ARGB 1555
+            screeninfo.transp.offset = 15;
+            screeninfo.transp.length = 1;
+            screeninfo.red.offset = 10;
+            screeninfo.red.length = 5;
+            screeninfo.green.offset = 5;
+            screeninfo.green.length = 5;
+            screeninfo.blue.offset = 0;
+            screeninfo.blue.length = 5;
+            break;
 
-	if ((screeninfo.xres != (unsigned int)nxRes) || (screeninfo.yres != (unsigned int)nyRes) ||
-		(screeninfo.bits_per_pixel != (unsigned int)nbpp))
-	{
-		eDebug("[fb] SetMode failed: wanted: %dx%dx%d, got %dx%dx%d",
-			nxRes, nyRes, nbpp,
-			screeninfo.xres, screeninfo.yres, screeninfo.bits_per_pixel);
-	}
-	xRes=screeninfo.xres;
-	yRes=screeninfo.yres;
-	bpp=screeninfo.bits_per_pixel;
-	fb_fix_screeninfo fix;
-	if (ioctl(fbFd, FBIOGET_FSCREENINFO, &fix)<0)
-	{
-		eDebug("[fb] FBIOGET_FSCREENINFO: %m");
-	}
+        case 32:
+            // ARGB 8888
+            screeninfo.transp.offset = 24;
+            screeninfo.transp.length = 8;
+            screeninfo.red.offset = 16;
+            screeninfo.red.length = 8;
+            screeninfo.green.offset = 8;
+            screeninfo.green.length = 8;
+            screeninfo.blue.offset = 0;
+            screeninfo.blue.length = 8;
+            break;
+    }
 
-	stride=fix.line_length;
-	memset(lfb, 0, stride*yRes);
+#ifdef CONFIG_ION
 
-#ifdef HAVE_HIFBLAYER
-	if (access("/etc/hifblayer", F_OK) == 0 && m_available_total > (stride * yRes * 3))
-	{
-		HIFB_LAYER_INFO_S layerinfo;
-		if (ioctl(fbFd, FBIOGET_LAYER_INFO, &layerinfo) < 0)
-		{
-			eDebug("[fb] FBIOGET_LAYER_INFO: %m");
-		}
-		else
-		{
-			memset(&layerinfo, 0x00, sizeof(layerinfo));
+    if (ioctl(fbFd, FBIOPUT_VSCREENINFO, &screeninfo) < 0)
+    {
+        screeninfo.yres_virtual = nyRes * 2;
 
-			layerinfo.eAntiflickerLevel = HIFB_LAYER_ANTIFLICKER_NONE;
-			layerinfo.BufMode = HIFB_LAYER_BUF_DOUBLE_IMMEDIATE;
-			layerinfo.u32CanvasWidth = xRes;
-			layerinfo.u32CanvasHeight = yRes;
-			layerinfo.u32Mask |= HIFB_LAYERMASK_BUFMODE;
-			layerinfo.u32Mask |= HIFB_LAYERMASK_ANTIFLICKER_MODE;
-			layerinfo.u32Mask |= HIFB_LAYERMASK_CANVASSIZE;
-			if (ioctl(fbFd, FBIOPUT_LAYER_INFO, &layerinfo) < 0)
-			{
-				eDebug("[fb] FBIOPUT_LAYER_INFO: %m");
-				return (-1);
-			}
-			else
-			{
-				// We must use framebuffer-mapped memory for the canvas because
-				// FBIOGET_CANVAS_BUFFER is not supported on the SF8008 platform.
-				//
-				// The first two framebuffer pages cannot be used, as they are reserved
-				// by the driver for hardware double buffering.
-				int frame_size = stride * yRes;
-				m_phys_mem = m_phys_mem_base  + frame_size * 2;
-				lfb        = m_lfb_base       + frame_size * 2;
-				available  = m_available_total - frame_size * 2;
+        if (ioctl(fbFd, FBIOPUT_VSCREENINFO, &screeninfo) < 0)
+        {
+            // Try single buffering
+            screeninfo.yres_virtual = nyRes;
 
-				// Double buffering is handled internally by the driver.
-				// We account for this by skipping the first two framebuffer pages above.
-				// See gdi/gfbdc.cpp for fb->getNumPages() usage.
-				m_number_of_pages = 1;
+            if (ioctl(fbFd, FBIOPUT_VSCREENINFO, &screeninfo) < 0)
+            {
+                eDebug("[fb] FBIOPUT_VSCREENINFO %m");
+                return -1;
+            }
 
-				memset(lfb, 0, stride*yRes);
-				eDebug("[fb] Use HIFB_LAYER");
-			}
-		}
-	}
-#endif // HAVE_HIFBLAYER
+            eDebug("[fb] double buffering not available.");
+        }
+    }
 
-	blit();
-	return 0;
+    m_number_of_pages = screeninfo.yres_virtual / nyRes;
+
+    if (m_number_of_pages >= 3)
+        eDebug("[fb] triple buffering available!");
+    else if (m_number_of_pages == 2)
+        eDebug("[fb] double buffering available!");
+    else
+        eDebug("[fb] using single buffer");
+
+    eDebug("[fb] %d page(s) available!", m_number_of_pages);
+
+#else
+
+    if (ioctl(fbFd, FBIOPUT_VSCREENINFO, &screeninfo) < 0)
+    {
+        // Try single buffering
+        screeninfo.yres_virtual = screeninfo.yres = nyRes;
+
+        if (ioctl(fbFd, FBIOPUT_VSCREENINFO, &screeninfo) < 0)
+        {
+            eDebug("[fb] FBIOPUT_VSCREENINFO %m");
+            return -1;
+        }
+
+        eDebug("[fb] double buffering not available.");
+    }
+    else
+        eDebug("[fb] double buffering available!");
+
+    m_number_of_pages = screeninfo.yres_virtual / nyRes;
+
+#endif
+
+    /* Read back the actual framebuffer format */
+    if (ioctl(fbFd, FBIOGET_VSCREENINFO, &screeninfo) < 0)
+    {
+        eDebug("[fb] FBIOGET_VSCREENINFO after setting mode: %m");
+        return -1;
+    }
+
+    eDebug("[fb] actual format: bpp=%u "
+        "R=%u/%u G=%u/%u B=%u/%u A=%u/%u",
+        screeninfo.bits_per_pixel,
+        screeninfo.red.offset, screeninfo.red.length,
+        screeninfo.green.offset, screeninfo.green.length,
+        screeninfo.blue.offset, screeninfo.blue.length,
+        screeninfo.transp.offset, screeninfo.transp.length);
+
+    if ((screeninfo.xres != (unsigned int)nxRes) ||
+        (screeninfo.yres != (unsigned int)nyRes) ||
+        (screeninfo.bits_per_pixel != (unsigned int)nbpp))
+    {
+        eDebug("[fb] SetMode failed: wanted: %dx%dx%d, got %dx%dx%d",
+            nxRes, nyRes, nbpp,
+            screeninfo.xres, screeninfo.yres,
+            screeninfo.bits_per_pixel);
+    }
+
+    xRes = screeninfo.xres;
+    yRes = screeninfo.yres;
+    bpp = screeninfo.bits_per_pixel;
+
+    fb_fix_screeninfo fix;
+
+    if (ioctl(fbFd, FBIOGET_FSCREENINFO, &fix) < 0)
+    {
+        eDebug("[fb] FBIOGET_FSCREENINFO %m");
+        return -1;
+    }
+
+    stride = fix.line_length;
+
+#ifdef CONFIG_ION
+
+    m_phys_mem = fix.smem_start;
+    available = fix.smem_len;
+
+    /* Calculate framebuffer mapping size */
+    size_t map_size =
+        (size_t)stride * (size_t)screeninfo.yres_virtual;
+
+    if (map_size > (size_t)available)
+    {
+        eDebug("[fb] framebuffer mapping too large: requested=%lu available=%lu",
+            (unsigned long)map_size,
+            (unsigned long)available);
+        return -1;
+    }
+
+    /* Map new framebuffer */
+    lfb = (unsigned char*)mmap(0,
+        map_size,
+        PROT_WRITE | PROT_READ,
+        MAP_SHARED,
+        fbFd,
+        0);
+
+    if (lfb == MAP_FAILED)
+    {
+        lfb = 0;
+        eDebug("[fb] framebuffer mmap failed: %m");
+        return -1;
+    }
+
+#endif
+
+    /* Clear all framebuffer pages */
+    size_t clearSize =
+        (size_t)stride * (size_t)screeninfo.yres_virtual;
+
+    if (clearSize > (size_t)available)
+        clearSize = (size_t)available;
+
+    memset(lfb, 0, clearSize);
+
+    blit();
+
+    return 0;
 }
 
 void fbClass::getMode(int &xres, int &yres, int &bpp)
 {
-	xres = screeninfo.xres;
-	yres = screeninfo.yres;
-	bpp = screeninfo.bits_per_pixel;
+    xres = screeninfo.xres;
+    yres = screeninfo.yres;
+    bpp = screeninfo.bits_per_pixel;
 }
 
 int fbClass::setOffset(int off)
 {
-	if (fbFd < 0) return -1;
-	screeninfo.xoffset = 0;
-	screeninfo.yoffset = off;
-	return ioctl(fbFd, FBIOPAN_DISPLAY, &screeninfo);
+    if (fbFd < 0)
+        return -1;
+
+#ifdef CONFIG_ION
+    // When locked (e.g. Kodi running), do not pan the framebuffer.
+    // With double/triple buffering, FBIOPAN_DISPLAY would otherwise make
+    // Enigma2's OSD page visible again sporadically.
+    if (locked)
+        return 0;
+#endif
+
+    screeninfo.xoffset = 0;
+    screeninfo.yoffset = off;
+
+    return ioctl(fbFd, FBIOPAN_DISPLAY, &screeninfo);
 }
 
 int fbClass::waitVSync()
 {
-	int c = 0;
-	if (fbFd < 0) return -1;
-	int ret = ioctl(fbFd, FBIO_WAITFORVSYNC, &c);
-	return ret;
+    int c = 0;
+
+    if (fbFd < 0)
+        return -1;
+
+    return ioctl(fbFd, FBIO_WAITFORVSYNC, &c);
 }
 
 void fbClass::blit()
 {
+    if (fbFd < 0)
+        return;
 
-	if (fbFd < 0) return;
-	if (m_manual_blit == 0) {
-		return;
-	}
-
-	if (m_phys_mem == m_phys_mem_base)
-	{
-		if (ioctl(fbFd, FBIO_BLIT) < 0)
-			eDebug("[fb] FBIO_BLIT: %m");
-	}
-#ifdef HAVE_HIFBLAYER
-	else
-	{
-		// HI Buffer layer mode
-		HIFB_BUFFER_S CanvasBuf;
-		CanvasBuf.stCanvas.u32PhyAddr = m_phys_mem;
-		CanvasBuf.stCanvas.u32Height  = yRes;
-		CanvasBuf.stCanvas.u32Width   = xRes;
-
-		switch (bpp) {
-		case 16:
-			CanvasBuf.stCanvas.enFmt  = HIFB_FMT_ARGB1555;
-			break;
-		case 32:
-			CanvasBuf.stCanvas.enFmt  = HIFB_FMT_ARGB8888;
-			break;
-		default:
-			eDebug("[fb] WRONG BPP: %d", bpp);
-		}
-
-		CanvasBuf.stCanvas.u32Pitch   = xRes * (bpp/8);
-
-		// Ideally, only the dirty region modified by Enigma2 since the previous refresh
-		// should be updated instead of refreshing the full screen.
-		// However, the refresh is performed via DMA transfer, which is fast enough
-		// to sustain full FPS (60 Hz and 50 Hz), so a full-screen update is acceptable.
-		CanvasBuf.UpdateRect.x = 0;
-		CanvasBuf.UpdateRect.y = 0;
-		CanvasBuf.UpdateRect.w = CanvasBuf.stCanvas.u32Width;
-		CanvasBuf.UpdateRect.h = CanvasBuf.stCanvas.u32Height;
-
-		if (ioctl(fbFd, FBIO_REFRESH, &CanvasBuf) < 0)
-		{
-			eDebug("[fb] FBIO_REFRESH: %m");
-		}
-
-#if 0
-		// Not required when using HIFB_LAYER_BUF_DOUBLE_IMMEDIATE,
-		// as the refresh is applied immediately and does not need
-		// an explicit wait for completion.
-		if (ioctl(fbFd, FBIO_WAITFOR_FREFRESH_DONE, NULL) < 0)
-		{
-			eDebug("[fb] FBIO_WAITFOR_FREFRESH_DONE: %m");
-		}
+#if !defined(CONFIG_ION)
+    if (m_manual_blit == 1)
+    {
+        if (ioctl(fbFd, FBIO_BLIT) < 0)
+            eDebug("[fb] FBIO_BLIT %m");
+    }
 #endif
-	}
-#endif // HAVE_HIFBLAYER
 }
 
 fbClass::~fbClass()
 {
-	if (m_lfb_base)
-	{
-		msync(m_lfb_base, m_available_total, MS_SYNC);
-		munmap(m_lfb_base, m_available_total);
-	}
-	showConsole(1);
-	disableManualBlit();
-	if (fbFd >= 0)
-	{
-		::close(fbFd);
-		fbFd = -1;
-	}
+#ifdef CONFIG_ION
+    if (m_accel_fd > -1)
+        close(m_accel_fd);
+#endif
+
+    if (lfb)
+    {
+#ifdef CONFIG_ION
+        size_t map_size =
+            (size_t)stride * (size_t)screeninfo.yres_virtual;
+
+        msync(lfb, map_size, MS_SYNC);
+        munmap(lfb, map_size);
+#else
+        msync(lfb, available, MS_SYNC);
+        munmap(lfb, available);
+#endif
+    }
+
+    showConsole(1);
+    disableManualBlit();
+
+    if (fbFd >= 0)
+    {
+        ::close(fbFd);
+        fbFd = -1;
+    }
 }
 
 int fbClass::PutCMAP()
 {
-	if (fbFd < 0) return -1;
-	return ioctl(fbFd, FBIOPUTCMAP, &cmap);
+    if (fbFd < 0)
+        return -1;
+
+    return ioctl(fbFd, FBIOPUTCMAP, &cmap);
 }
 
 int fbClass::lock()
 {
-	if (locked)
-		return -1;
-	if (m_manual_blit == 1)
-	{
-		locked = 2;
-		disableManualBlit();
-	}
-	else
-		locked = 1;
-	return fbFd;
+    if (locked)
+        return -1;
+
+    if (m_manual_blit == 1)
+    {
+        locked = 2;
+        disableManualBlit();
+    }
+    else
+        locked = 1;
+
+    if (lockChanged)
+        lockChanged(true);
+
+    return fbFd;
 }
 
 void fbClass::unlock()
 {
-	if (!locked)
-		return;
-	if (locked == 2)  // re-enable manualBlit
-		enableManualBlit();
-	locked=0;
-	SetMode(xRes, yRes, bpp);
-	PutCMAP();
+    if (!locked)
+        return;
+
+    if (locked == 2)
+        enableManualBlit();
+
+    locked = 0;
+
+    if (lockChanged)
+        lockChanged(false);
+
+    SetMode(xRes, yRes, bpp);
+    PutCMAP();
 }
 
 void fbClass::enableManualBlit()
 {
-	unsigned char tmp = 1;
-	if (fbFd < 0) return;
-	if (ioctl(fbFd,FBIO_SET_MANUAL_BLIT, &tmp)<0)
-		eDebug("[fb] enable FBIO_SET_MANUAL_BLIT: %m");
-	else
-		m_manual_blit = 1;
+    if (fbFd < 0)
+        return;
+
+#ifndef CONFIG_ION
+    unsigned char tmp = 1;
+
+    if (ioctl(fbFd, FBIO_SET_MANUAL_BLIT, &tmp) < 0)
+        eDebug("[fb] FBIO_SET_MANUAL_BLIT %m");
+    else
+        m_manual_blit = 1;
+#endif
 }
 
 void fbClass::disableManualBlit()
 {
-	unsigned char tmp = 0;
-	if (fbFd < 0) return;
-	if (ioctl(fbFd,FBIO_SET_MANUAL_BLIT, &tmp)<0)
-		eDebug("[fb] disable FBIO_SET_MANUAL_BLIT: %m");
-	else
-		m_manual_blit = 0;
-}
+#ifndef CONFIG_ION
+    unsigned char tmp = 0;
 
+    if (fbFd < 0)
+        return;
+
+    if (ioctl(fbFd, FBIO_SET_MANUAL_BLIT, &tmp) < 0)
+        eDebug("[fb] FBIO_SET_MANUAL_BLIT %m");
+    else
+        m_manual_blit = 0;
+#endif
+}

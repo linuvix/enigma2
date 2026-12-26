@@ -7,34 +7,31 @@ from Components import Task
 
 
 def readFile(filename):
-	file = open(filename)
-	data = file.read().strip()
-	file.close()
-	return data
+	with open(filename, "r") as file:
+		return file.read().strip()
 
 
 def getProcMounts():
 	try:
-		mounts = open("/proc/mounts", 'r')
-	except IOError as ex:
+		with open("/proc/mounts", "r") as mounts:
+			result = [line.strip().split() for line in mounts if line.strip()]
+	except OSError as ex:
 		print("[Harddisk] Failed to open /proc/mounts", ex)
 		return []
-	result = [line.strip().split(' ') for line in mounts]
 	for item in result:
-		# Spaces are encoded as \040 in mounts
-		item[1] = item[1].replace('\\040', ' ')
+		# Spaces are encoded as \\040 in mounts.
+		if len(item) > 1:
+			item[1] = item[1].replace('\\040', ' ')
 	return result
 
 
 def isFileSystemSupported(filesystem):
 	try:
-		for fs in open('/proc/filesystems', 'r'):
-			if fs.strip().endswith(filesystem):
-				return True
-		return False
-	except Exception as ex:
+		with open("/proc/filesystems", "r") as filesystems:
+			return any(line.strip().endswith(filesystem) for line in filesystems)
+	except OSError as ex:
 		print("[Harddisk] Failed to read /proc/filesystems:", ex)
-
+		return False
 
 def findMountPoint(path):
 	'Example: findMountPoint("/media/hdd/some/file") returns "/media/hdd"'
@@ -62,7 +59,14 @@ class Harddisk:
 		self.phys_path = os.path.realpath(self.sysfsPath('device'))
 
 		self.removable = removable
-		self.internal = "pci" in self.phys_path or "ahci" in self.phys_path or "sata" in self.phys_path
+		# MMC and SD cards can both use an SDHCI controller. Read the
+		# card type from sysfs so internal eMMC is not mistaken for an SD card.
+		try:
+			device_type = readFile(self.sysfsPath('device/type')).upper()
+		except (IOError, OSError):
+			device_type = ""
+		self.mmc = device_type == "MMC"
+		self.internal = "pci" in self.phys_path or "ahci" in self.phys_path or "sata" in self.phys_path or self.mmc
 		try:
 			data = open("/sys/block/%s/queue/rotational" % device, "r").read().strip()
 			self.rotational = int(data)
@@ -71,10 +75,13 @@ class Harddisk:
 
 		self.dev_path = '/dev/' + self.device
 		self.disk_path = self.dev_path
-		self.card = "sdhci" in self.phys_path or "mmc" in self.device
+		# Keep the legacy SDHCI/MMC fallback for systems without sysfs type,
+		# but never classify an MMC-type device (internal eMMC) as a card.
+		self.card = device_type == "SD" or (not self.mmc and ("sdhci" in self.phys_path or "mmc" in self.device))
 
 		print("[Harddisk] new device=%s dev_path=%s disk_path=%s removable=%s internal=%s rotational=%s card=%s" % (self.device, self.dev_path, self.disk_path, removable, self.internal, self.rotational, self.card))
-		if (self.internal or not removable) and not self.card:
+		# Do not run ATA idle/standby commands against internal eMMC.
+		if (self.internal or not removable) and not self.card and not self.mmc:
 			self.startIdle()
 
 	def __lt__(self, ob):
@@ -105,7 +112,7 @@ class Harddisk:
 		else:
 			if self.internal:
 				ret = _("Internal")
-			if not self.rotational:
+			if not self.mmc and not self.rotational:
 				ret += " (SSD)"
 		return ret
 
@@ -132,7 +139,7 @@ class Harddisk:
 			return ""
 		if cap < 1000:
 			return _("%d MB") % cap
-		return _("%.2f GB") % (cap // 1000.0)
+		return _("%.2f GB") % (cap / 1000.0)
 
 	def model(self):
 		try:
@@ -172,17 +179,34 @@ class Harddisk:
 		return numPart
 
 	def mountDevice(self):
+		# Match the disk itself or one of its partitions. Resolve symlinks
+		# (for example /dev/disk/by-uuid entries) before comparing devices.
+		disk = os.path.realpath(self.dev_path)
 		for parts in getProcMounts():
-			if os.path.realpath(parts[0]).startswith(self.dev_path):
+			if len(parts) < 2:
+				continue
+			source = os.path.realpath(parts[0])
+			if source == disk or (source.startswith(disk) and source[len(disk):].lstrip('p').isdigit()):
 				self.mount_device = parts[0]
 				self.mount_path = parts[1]
 				return parts[1]
 		return None
 
 	def enumMountDevices(self):
+		disk = os.path.realpath(self.dev_path)
 		for parts in getProcMounts():
-			if os.path.realpath(parts[0]).startswith(self.dev_path):
+			if len(parts) < 2:
+				continue
+			source = os.path.realpath(parts[0])
+			if source == disk:
 				yield parts[1]
+				continue
+			if source.startswith(disk):
+				suffix = source[len(disk):]
+				if suffix.startswith('p'):
+					suffix = suffix[1:]
+				if suffix.isdigit():
+					yield parts[1]
 
 	def findMount(self):
 		if self.mount_path is None:
@@ -243,15 +267,15 @@ class Harddisk:
 		return 1
 
 	def killPartitionTable(self):
-		zero = 512 * '\0'
-		h = open(self.dev_path, 'w')
+		zero = b'\0' * 512
+		h = open(self.dev_path, 'wb')
 		# delete first 9 sectors, which will likely kill the first partition too
 		for i in range(9):
 			h.write(zero)
 		h.close()
 
 	def killPartition(self, n):
-		zero = 512 * '\0'
+		zero = b'\0' * 512
 		part = self.partitionPath(n)
 		h = open(part, 'wb')
 		for i in range(3):
@@ -259,7 +283,10 @@ class Harddisk:
 		h.close()
 
 	def createMovieDir(self):
-		os.mkdir(os.path.join(self.mount_path, 'movie'))
+		if not self.mount_path:
+			print("[Harddisk] Cannot create movie directory: no mount path")
+			return
+		os.makedirs(os.path.join(self.mount_path, 'movie'), exist_ok=True)
 
 	def createInitializeJob(self):
 		job = Task.Job(_("Initializing storage device..."))
@@ -408,8 +435,8 @@ class Harddisk:
 			l = open("/sys/block/%s/stat" % self.device).read()
 		except IOError:
 			return -1, -1
-		data = l.split(None, 5)
-		return (int(data[0]), int(data[4]))
+		data = l.split(None, 4)
+		return (int(data[0]), int(data[4].split()[0]))
 
 	def startIdle(self):
 		from enigma import eTimer
@@ -508,8 +535,9 @@ class Partition:
 		if self.mountpoint:
 			if mounts is None:
 				mounts = getProcMounts()
+			mountpoint = os.path.normpath(self.mountpoint)
 			for parts in mounts:
-				if self.mountpoint.startswith(parts[1]): # use startswith so a mount not ending with '/' is also detected.
+				if len(parts) > 1 and os.path.normpath(parts[1]) == mountpoint:
 					return True
 		return False
 
@@ -517,13 +545,10 @@ class Partition:
 		if self.mountpoint:
 			if mounts is None:
 				mounts = getProcMounts()
+			mountpoint = os.path.normpath(self.mountpoint)
 			for fields in mounts:
-				if self.mountpoint.endswith('/') and not self.mountpoint == '/':
-					if fields[1] + '/' == self.mountpoint:
-						return fields[2]
-				else:
-					if fields[1] == self.mountpoint:
-						return fields[2]
+				if len(fields) >= 3 and os.path.normpath(fields[1]) == mountpoint:
+					return fields[2]
 		return ''
 
 
@@ -584,9 +609,14 @@ class HarddiskManager:
 			if os.path.exists(devpath + "/removable"):
 				removable = bool(int(readFile(devpath + "/removable")))
 			if os.path.exists(devpath + "/uevent"):
-				uevent = {k.lower(): v.strip() for k, v in (l.split('=') for l in open(devpath + "/uevent"))}
-				dev = int(uevent['major'])
-				subdev = False if uevent['devtype'] == "disk" else True
+				with open(devpath + "/uevent", "r") as uevent_file:
+					uevent = {}
+					for line in uevent_file:
+						if '=' in line:
+							key, value = line.split('=', 1)
+							uevent[key.lower()] = value.strip()
+					dev = int(uevent['major'])
+					subdev = uevent.get('devtype') != "disk"
 			else:
 				dev = None
 				subdev = False
@@ -609,16 +639,18 @@ class HarddiskManager:
 			# check for partitions
 			if not part and not is_cdrom and not is_mmc and os.path.exists(devpath):
 				for partition in os.listdir(devpath):
-					if partition[0:len(blockdev)] != blockdev:
+					if not partition or partition == blockdev:
 						continue
-					partitions.append(partition)
+					parent, part = self.splitDeviceName(partition)
+					if parent == blockdev and part:
+						partitions.append(partition)
 			else:
 				self.cd = blockdev
 			# check if there is a medium
 			line = readFile(devpath + '/size')
 			if line and int(line) > 0:
 				medium_found = True
-		except IOError:
+		except (IOError, KeyError, ValueError):
 			error = True
 
 		# check if it can be accessed
@@ -647,9 +679,9 @@ class HarddiskManager:
 		return r
 
 	def getMountpoint(self, device):
-		dev = "/dev/%s" % device
+		dev = os.path.realpath("/dev/%s" % device)
 		for item in getProcMounts():
-			if item[0] == dev:
+			if len(item) >= 2 and os.path.realpath(item[0]) == dev:
 				return item[1]
 		return None
 
@@ -665,14 +697,20 @@ class HarddiskManager:
 				print("couldn't determine blockdev physdev for device", device)
 		error, blacklisted, removable, is_cdrom, partitions, medium_found = self.getBlockDevInfo(device)
 		if not blacklisted and medium_found:
-			description = self.getUserfriendlyDeviceName(device, physdev)
-			p = Partition(mountpoint=self.getMountpoint(device), description=description, force_mounted=True, device=device)
-			self.partitions.append(p)
-			if p.mountpoint: # Plugins won't expect unmounted devices
-				self.on_partition_list_change("add", p)
+			if not any(partition.device == device for partition in self.partitions):
+				description = self.getUserfriendlyDeviceName(device, physdev)
+				p = Partition(mountpoint=self.getMountpoint(device), description=description, force_mounted=True, device=device)
+				self.partitions.append(p)
+				if p.mountpoint: # Plugins won't expect unmounted devices
+					self.on_partition_list_change("add", p)
 			# see if this is a harddrive
 			l = len(device)
-			if l and (not device[l - 1].isdigit() or device.startswith('mmcblk')):
+			dev, part = self.splitDeviceName(device)
+			is_whole_disk = l and (
+					not device[l - 1].isdigit()
+					or (device.startswith(('mmcblk', 'nvme')) and not part)
+			)
+			if is_whole_disk and not any(hdd.device == device for hdd in self.hdd):
 				self.hdd.append(Harddisk(device, removable))
 				self.hdd.sort()
 				BoxInfo.setItem("Harddisk", True)
@@ -704,7 +742,12 @@ class HarddiskManager:
 				if x.mountpoint: # Plugins won't expect unmounted devices
 					self.on_partition_list_change("remove", x)
 		l = len(device)
-		if l and not device[l - 1].isdigit():
+		dev, part = self.splitDeviceName(device)
+		is_whole_disk = l and (
+				 not device[l - 1].isdigit()
+				 or (device.startswith(('mmcblk', 'nvme')) and not part)
+		)
+		if is_whole_disk:
 			for hdd in self.hdd:
 				if hdd.device == device:
 					hdd.stop()
@@ -744,13 +787,18 @@ class HarddiskManager:
 		return [x for x in parts if not x.device or x.device in devs]
 
 	def splitDeviceName(self, devname):
-		# this works for: sdaX, hdaX, sr0 (which is in fact dev="sr0", part=""). It doesn't work for other names like mtdblock3, but they are blacklisted anyway.
+		# NVMe and MMC partition names use a "p" before the partition number.
+		if devname.startswith(("nvme", "mmcblk")):
+			dev, separator, part = devname.rpartition("p")
+			if separator and dev and part.isdigit():
+				return dev, int(part)
+			return devname, 0
+		# Traditional sdX/hdX names use a three-character disk prefix.
 		dev = devname[:3]
 		part = devname[3:]
-		for p in part:
-			if not p.isdigit():
-				return devname, 0
-		return dev, part and int(part) or 0
+		if part and part.isdigit():
+			return dev, int(part)
+		return devname, 0
 
 	def getUserfriendlyDeviceName(self, dev, phys):
 		dev, part = self.splitDeviceName(dev)

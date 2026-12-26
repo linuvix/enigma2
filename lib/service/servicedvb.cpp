@@ -2852,27 +2852,26 @@ RESULT eDVBServicePlay::stopTimeshift(bool swToLive)
 	//
 	// The correct order is:
 	// 1. Stop SoftDecoder (prevents CSA resource races).
-	// 2. Cleanup timeshift CSA session.
-	// 3. Stop recorder (prevents PID filters from being removed
-	//    from a newly created live pipeline).
+	// 2. Stop the recorder before detaching its descrambler.
+	// 3. Release the timeshift CSA session.
 	// 4. Switch to live (SoftDecoder can safely allocate resources).
 
 	if (m_soft_decoder && m_csa_session && m_csa_session->isActive() && m_soft_decoder->isRunning())
 		m_soft_decoder->stop();
 
-	// Now safe to detach and cleanup timeshift's CSA session
-	if (m_timeshift_csa_session)
-	{
-		eDebug("[eDVBServicePlay] Detaching and destroying timeshift CSA session");
-		if (m_record)
-			m_record->setDescrambler(nullptr);
-		m_timeshift_csa_session = nullptr;
-	}
-
+	// Stop the recorder thread before detaching or destroying the CSA
+	// session. The thread may still be calling the descrambler.
 	if (m_record)
 	{
 		m_record->stop();
+		m_record->setDescrambler(nullptr);
 		m_record = 0;
+	}
+
+	if (m_timeshift_csa_session)
+	{
+		eDebug("[eDVBServicePlay] Destroying timeshift CSA session");
+		m_timeshift_csa_session = nullptr;
 	}
 
 	m_timeshift_enabled = 0;

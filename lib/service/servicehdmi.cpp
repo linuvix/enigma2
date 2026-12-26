@@ -10,6 +10,29 @@
 #include <lib/service/service.h>
 
 #include <string>
+#include <unistd.h>
+
+#ifdef HAVE_HDMIIN_DM
+#include <fcntl.h>
+#include <string.h>
+
+static const char *proc_hdmi_rx_monitor = "/proc/stb/hdmi-rx/0/hdmi_rx_monitor";
+static const char *proc_hdmi_rx_monitor_audio = "/proc/stb/audio/hdmi_rx_monitor";
+static unsigned int dm_hdmiin_users = 0;
+
+static void dm_hdmiin_write(const char *path, const char *value)
+{
+	int fd = open(path, O_WRONLY | O_CLOEXEC);
+	if (fd < 0)
+	{
+		eWarning("[eServiceHDMI] cannot open %s: %m", path);
+		return;
+	}
+	if (write(fd, value, strlen(value)) < 0)
+		eWarning("[eServiceHDMI] cannot write %s: %m", path);
+	close(fd);
+}
+#endif
 
 eServiceFactoryHDMI::eServiceFactoryHDMI()
 {
@@ -104,12 +127,32 @@ long long eStaticServiceHDMIInfo::getFileSize(const eServiceReference &ref)
 
 eServiceHDMI::eServiceHDMI(eServiceReference ref)
  : m_ref(ref), m_decoder_index(0), m_noaudio(false)
+#ifdef HAVE_HDMIIN_DM
+ , m_hdmiin_active(false)
+#endif
 {
 
 }
 
 eServiceHDMI::~eServiceHDMI()
 {
+#ifdef HAVE_HDMIIN_DM
+	/*
+	 * Navigation normally calls stop() before releasing a service. Also
+	 * release the HDMI receiver here: some shutdown/replacement paths drop
+	 * the last service reference without a matching stop(), which would
+	 * otherwise leave the receiver monitor enabled until reboot.
+	 */
+	if (m_hdmiin_active)
+	{
+		m_hdmiin_active = false;
+		if (dm_hdmiin_users > 0 && --dm_hdmiin_users == 0)
+		{
+			dm_hdmiin_write(proc_hdmi_rx_monitor_audio, "off");
+			dm_hdmiin_write(proc_hdmi_rx_monitor, "off");
+		}
+	}
+#endif
 }
 
 DEFINE_REF(eServiceHDMI);
@@ -122,18 +165,48 @@ RESULT eServiceHDMI::connectEvent(const sigc::slot<void(iPlayableService*,int)> 
 
 RESULT eServiceHDMI::start()
 {
+#ifdef HAVE_HDMIIN_DM
+	/*
+	 * Use the same controls as the Dreambox HDMI-IN menu action.
+	 * Recording creates a second navigation instance for the encoder,
+	 * so keep HDMI-IN active until the last HDMI service instance stops.
+	 */
+	if (!m_hdmiin_active)
+	{
+		if (dm_hdmiin_users == 0)
+		{
+			dm_hdmiin_write(proc_hdmi_rx_monitor_audio, "on");
+			dm_hdmiin_write(proc_hdmi_rx_monitor, "on");
+		}
+		++dm_hdmiin_users;
+		m_hdmiin_active = true;
+	}
+#else
 	m_decoder = new eTSMPEGDecoder(NULL, m_decoder_index);
 	m_decoder->setVideoPID(1, 0);
 	if (!m_noaudio)
 		m_decoder->setAudioPID(1, 0);
 	m_decoder->play();
+#endif
 	m_event(this, evStart);
 	return 0;
 }
 
 RESULT eServiceHDMI::stop()
 {
+#ifdef HAVE_HDMIIN_DM
+	if (m_hdmiin_active)
+	{
+		m_hdmiin_active = false;
+		if (dm_hdmiin_users > 0 && --dm_hdmiin_users == 0)
+		{
+			dm_hdmiin_write(proc_hdmi_rx_monitor_audio, "off");
+			dm_hdmiin_write(proc_hdmi_rx_monitor, "off");
+		}
+	}
+#else
 	m_decoder = NULL;
+#endif
 	m_event(this, evStopped);
 	return 0;
 }
@@ -183,6 +256,7 @@ DEFINE_REF(eServiceHDMIRecord);
 
 eServiceHDMIRecord::eServiceHDMIRecord(const eServiceReference &ref)
 {
+	m_simulate = false;
 	m_ref = ref;
 	m_state = stateIdle;
 	m_target_fd = -1;
@@ -238,7 +312,7 @@ RESULT eServiceHDMIRecord::stop()
 	if (m_state == statePrepared)
 	{
 		m_thread = NULL;
-		if (!m_simulate && eEncoder::getInstance())
+		if (!m_simulate && m_encoder_fd >= 0 && eEncoder::getInstance())
 			eEncoder::getInstance()->freeEncoder(m_encoder_fd);
 		m_encoder_fd = -1;
 		m_state = stateIdle;
@@ -249,13 +323,13 @@ RESULT eServiceHDMIRecord::stop()
 
 int eServiceHDMIRecord::doPrepare()
 {
-	if (!m_simulate && m_encoder_fd < 0)
-	{
-		if (eEncoder::getInstance())
-			m_encoder_fd = eEncoder::getInstance()->allocateHDMIEncoder(m_ref.toString(), m_buffersize);
-		if (m_encoder_fd < 0)
-			return -1;
-	}
+	/*
+	 * Do not start the HDMI encoder during prepare(). Enigma2 may prepare a
+	 * recording well before it actually starts; starting the live GStreamer
+	 * pipeline here can fill its pipe before the recorder has a reader.
+	 * Allocate the encoder in doRecord(), immediately before starting the
+	 * recording thread.
+	 */
 	m_state = statePrepared;
 	return 0;
 }
@@ -283,10 +357,24 @@ int eServiceHDMIRecord::doRecord()
 			return errOpenRecordFile;
 		}
 
+		m_target_fd = fd;
+		if (m_encoder_fd < 0)
+		{
+			if (eEncoder::getInstance())
+				m_encoder_fd = eEncoder::getInstance()->allocateHDMIEncoder(m_ref.toString(), m_buffersize);
+			if (m_encoder_fd < 0)
+			{
+				eWarning("[eServiceHDMIRecord] unable to allocate HDMI-IN encoder");
+				::close(m_target_fd);
+				m_target_fd = -1;
+				m_error = errTuneFailed;
+				m_event((iRecordableService*)this, evRecordFailed);
+				return -1;
+			}
+		}
+
 		m_thread = new eDVBRecordFileThread(188, 20, m_buffersize);
 		m_thread->setTargetFD(fd);
-
-		m_target_fd = fd;
 	}
 
 	eDebug("[eServiceHDMIRecord] start recording...");
