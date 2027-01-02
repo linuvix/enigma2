@@ -34,7 +34,10 @@ class Job:
 		if self.current_task == len(self.tasks):
 			return self.end
 		t = self.tasks[self.current_task]
-		jobprogress = t.weighting * t.progress / float(t.end) + sum([task.weighting for task in self.tasks[:self.current_task]])
+		completed_weighting = 0
+		for index in range(self.current_task):
+			completed_weighting += self.tasks[index].weighting
+		jobprogress = t.weighting * t.progress / float(t.end) + completed_weighting
 		return int(jobprogress * self.weightScale)
 
 	progress = property(getProgress)
@@ -59,7 +62,7 @@ class Job:
 		self.status = self.IN_PROGRESS
 		self.state_changed()
 		self.runNext()
-		sumTaskWeightings = sum([t.weighting for t in self.tasks]) or 1
+		sumTaskWeightings = sum(t.weighting for t in self.tasks) or 1
 		self.weightScale = self.end / float(sumTaskWeightings)
 
 	def runNext(self):

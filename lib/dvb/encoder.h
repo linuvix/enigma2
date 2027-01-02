@@ -2,6 +2,7 @@
 #define __DVB_ENCODER_H_
 
 #include <vector>
+#include <string>
 
 #include <lib/nav/core.h>
 #include <lib/dvb/streamserver.h>
@@ -27,11 +28,15 @@ class eEncoder
 		class EncoderContext : public eThread
 		{
 			public:
+				enum Backend { backend_proc, backend_bcm, backend_dreamsource };
+
 
 				EncoderContext(eNavigation *navigation_instance_normal_in, eNavigation *navigation_instance_alternative_in)
 				{
 					file_fd = -1;
 					encoder_fd = -1;
+					output_fd = -1;
+					backend = backend_proc;
 					state = state_idle;
 					navigation_instance = nullptr;
 					navigation_instance_normal = navigation_instance_normal_in;
@@ -41,6 +46,13 @@ class eEncoder
 
 				int encoder_fd;
 				int file_fd;
+				int output_fd;
+				Backend backend;
+				int bitrate;
+				int width;
+				int height;
+				int framerate;
+				int input_mode;
 				eDVBRecordStreamThread *stream_thread;
 
 				enum
@@ -57,10 +69,12 @@ class eEncoder
 				eNavigation *navigation_instance_alternative;
 
 				void thread(void);
+				void threadDreamSource(void);
 		};
 
 		std::vector<EncoderContext> encoder;
 		bool bcm_encoder;
+		bool dreamsource_encoder;
 		ePtr<eConnection> m_nav_event_connection_0;
 		ePtr<eConnection> m_nav_event_connection_1;
 

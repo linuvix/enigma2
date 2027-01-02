@@ -7,6 +7,8 @@
 #include <sys/types.h>
 #include <unistd.h>
 #include <byteswap.h>
+#include <stdint.h>
+#include <iterator>
 
 #ifndef BYTE_ORDER
 #error "no BYTE_ORDER defined!"
@@ -27,17 +29,15 @@
 #include <lib/base/init_num.h>
 
 #include <fribidi/fribidi.h>
+#include <hb.h>
+#include <hb-ft.h>
 
 #include <map>
+#define register      // Deprecated in C++11
 
 fontRenderClass *fontRenderClass::instance;
 
-static pthread_mutex_t ftlock= 
-#ifdef __GLIBC__
-	PTHREAD_ADAPTIVE_MUTEX_INITIALIZER_NP;
-#else
-	PTHREAD_MUTEX_INITIALIZER;
-#endif
+static pthread_mutex_t ftlock=PTHREAD_ADAPTIVE_MUTEX_INITIALIZER_NP;
 
 struct fntColorCacheKey
 {
@@ -65,7 +65,7 @@ static gLookup &getColor(const gPalette &pal, const gRGB &start, const gRGB &end
 	if (i != colorcache.end())
 		return i->second;
 	gLookup &n=colorcache.insert(std::pair<fntColorCacheKey,gLookup>(key,gLookup())).first->second;
-//	eDebug("[Font] Creating new font color cache entry %02x%02x%02x%02x .. %02x%02x%02x%02x.", start.a, start.r, start.g, start.b,
+//	eDebug("[Font] creating new font color cache entry %02x%02x%02x%02x .. %02x%02x%02x%02x", start.a, start.r, start.g, start.b,
 //		end.a, end.r, end.g, end.b);
 	n.build(16, pal, start, end);
 //	eDebugNoNewLineStart("[Font] ");
@@ -186,7 +186,7 @@ fontRenderClass::fontListEntry::~fontListEntry()
 fontRenderClass::fontRenderClass(): fb(fbClass::getInstance())
 {
 	instance=this;
-	eDebug("[Font] Initializing lib.");
+	eDebug("[Font] Initializing lib...");
 	{
 		if (FT_Init_FreeType(&library))
 		{
@@ -194,11 +194,11 @@ fontRenderClass::fontRenderClass(): fb(fbClass::getInstance())
 			return;
 		}
 	}
-	eDebug("[Font] Loading fonts.");
+	eDebug("[Font] Loading fonts...");
 	font=0;
 
 	int maxbytes=4*1024*1024;
-	eDebug("[Font] Intializing font cache, using max. %dMB.", maxbytes/1024/1024);
+	eDebug("[Font] Intializing font cache, using max. %dMB...", maxbytes/1024/1024);
 	fflush(stdout);
 	{
 		if (FTC_Manager_New(library, 8, 8, maxbytes, myFTC_Face_Requester, this, &cacheManager))
@@ -338,7 +338,7 @@ inline FT_Error Font::getGlyphImage(GlyphIndex glyph_index, FT_Glyph *glyph, FT_
 
 DEFINE_REF(eTextPara);
 int eTextPara::appendGlyph(Font *current_font, FT_Face current_face, FT_UInt glyphIndex, int flags, int rflags, int border, bool last,
-		bool activate_newcolor, unsigned long newcolor)
+		bool activate_newcolor, unsigned long newcolor, int shaped_advance)
 {
 	int xadvance, top, left, height;
 	pGlyph ng;
@@ -419,6 +419,13 @@ int eTextPara::appendGlyph(Font *current_font, FT_Face current_face, FT_UInt gly
 		height = glyph->height;
 	}
 
+	/* HarfBuzz has already applied Arabic contextual positioning and
+	 * kerning. Use its advance rather than FreeType's isolated-glyph
+	 * advance, which otherwise produces incorrect spacing for ligatures
+	 * and joining forms. A negative value means use the legacy advance. */
+	if (shaped_advance >= 0)
+		xadvance = shaped_advance;
+
 	int nx=cursor.x();
 
 	nx+=xadvance;
@@ -476,11 +483,11 @@ int eTextPara::appendGlyph(Font *current_font, FT_Face current_face, FT_UInt gly
 	}
 
 	int kern=0;
-	if (previous && use_kerning)
+	if (previous && use_kerning && current_face)
 	{
 		FT_Vector delta;
-		FT_Get_Kerning(current_face, previous, glyphIndex, ft_kerning_default, &delta);
-		kern=delta.x>>6;
+		if (!FT_Get_Kerning(current_face, previous, glyphIndex, ft_kerning_default, &delta))
+			kern=delta.x>>6;
 	}
 
 	ng.bbox.setLeft(((flags&GS_ISFIRST)|cursor.x()) + left + xborder);
@@ -560,6 +567,7 @@ void eTextPara::newLine(int flags)
 
 	lineOffsets.push_back(cursor.y());
 	lineChars.push_back(charCount);
+	lineDirections.push_back(currentLineRtl ? 1 : 0);
 	charCount=0;
 
 	cursor+=ePoint(0, height);
@@ -576,13 +584,35 @@ eTextPara::~eTextPara()
 
 void eTextPara::setFont(const gFont *font)
 {
-	ePtr<Font> fnt, replacement, fallback;
+	ePtr<Font> fnt, replacement, fallback, arabic;
 	fontRenderClass::getInstance()->getFont(fnt, font->family.c_str(), font->pointSize);
 	if (!fnt)
 		eWarning("[eTextPara] Font '%s' is missing!", font->family.c_str());
 	fontRenderClass::getInstance()->getFont(replacement, replacement_facename.c_str(), font->pointSize);
 	fontRenderClass::getInstance()->getFont(fallback, fallback_facename.c_str(), font->pointSize);
+
+	/* Keep the skin's normal font for Latin text. Arabic-script text gets
+	 * its own face so skins do not need to change their default font. */
+	fontRenderClass::getInstance()->getFont(arabic, "NotoArabic", font->pointSize);
 	setFont(fnt, replacement, fallback);
+	arabic_font = arabic;
+	arabic_face = 0;
+	if (arabic_font)
+	{
+		/* FTC_Manager and its face cache are shared by all text renderers.
+		 * Keep every cache-manager operation under ftlock, just like the
+		 * normal, replacement and fallback font lookups above. */
+		singleLock s(ftlock);
+		if (FTC_Manager_LookupFace(fontRenderClass::instance->cacheManager,
+			arabic_font->scaler.face_id, &arabic_face) < 0 ||
+			FTC_Manager_LookupSize(fontRenderClass::instance->cacheManager,
+			&arabic_font->scaler, &arabic_font->size) < 0)
+		{
+			eDebug("[eTextPara] setFont: Arabic fallback font lookup failed!");
+			arabic_font = 0;
+			arabic_face = 0;
+		}
+	}
 }
 
 std::string eTextPara::replacement_facename;
@@ -625,6 +655,7 @@ void eTextPara::setFont(Font *fnt, Font *replacement, Font *fallback)
 			return;
 		}
 	}
+	fallback_face = 0;
 	if (fallback_font)
 	{
 		if ((FTC_Manager_LookupFace(fontRenderClass::instance->cacheManager,
@@ -638,6 +669,7 @@ void eTextPara::setFont(Font *fnt, Font *replacement, Font *fallback)
 			return;
 		}
 	}
+	arabic_face = 0;
 	previous=0;
 	use_kerning=FT_HAS_KERNING(current_face);
 }
@@ -654,14 +686,56 @@ int eTextPara::renderString(const char *string, int rflags, int border)
 		eWarning("[eTextPara] renderString: No current_font!");
 		return -1;
 	}
-	if (!current_face)
+
+	if ((FTC_Manager_LookupFace(fontRenderClass::instance->cacheManager,
+					current_font->scaler.face_id,
+					&current_face) < 0) ||
+		(FTC_Manager_LookupSize(fontRenderClass::instance->cacheManager,
+					&current_font->scaler,
+					&current_font->size) < 0))
 	{
-		eWarning("[eTextPara] renderString: No current_face!");
+		eDebug("[eTextPara] renderString: FTC_Manager_Lookup_Size current_font failed!");
 		return -1;
 	}
-	if (!current_face->size)
+
+	/* Refresh all cached faces while holding ftlock. FTC cache entries may be
+	 * reclaimed as other faces/sizes are looked up, so do not rely on raw
+	 * FT_Face pointers saved by setFont() for a later renderString() call. */
+	if (replacement_font)
 	{
-		eWarning("[eTextPara] renderString: No current_face->size!");
+		if (FTC_Manager_LookupFace(fontRenderClass::instance->cacheManager,
+			replacement_font->scaler.face_id, &replacement_face) < 0 ||
+			FTC_Manager_LookupSize(fontRenderClass::instance->cacheManager,
+			&replacement_font->scaler, &replacement_font->size) < 0)
+			replacement_face = 0;
+	}
+	else
+		replacement_face = 0;
+
+	if (fallback_font)
+	{
+		if (FTC_Manager_LookupFace(fontRenderClass::instance->cacheManager,
+			fallback_font->scaler.face_id, &fallback_face) < 0 ||
+			FTC_Manager_LookupSize(fontRenderClass::instance->cacheManager,
+			&fallback_font->scaler, &fallback_font->size) < 0)
+			fallback_face = 0;
+	}
+	else
+		fallback_face = 0;
+
+	arabic_face = 0;
+	if (arabic_font)
+	{
+		if (FTC_Manager_LookupFace(fontRenderClass::instance->cacheManager,
+			arabic_font->scaler.face_id, &arabic_face) < 0 ||
+			FTC_Manager_LookupSize(fontRenderClass::instance->cacheManager,
+			&arabic_font->scaler, &arabic_font->size) < 0)
+			arabic_face = 0;
+	}
+
+	if (!current_face || !current_face->size)
+	{
+		eWarning("[eTextPara] renderString: No valid current face/size after cache lookup!");
 		return -1;
 	}
 
@@ -679,25 +753,11 @@ int eTextPara::renderString(const char *string, int rflags, int border)
 				height = ymax - FT_MulFix(current_face->bbox.yMin, current_face->size->metrics.y_scale);
 			}
 			if (!ascender)
-			{
-				/* some fonts don't have ascender filled in. Estimate it based on the bbox dimensions. */
 				ascender = ymax;
-			}
 		}
 		totalheight = height >> 6;
 		cursor=ePoint(area.x(), area.y()+(ascender>>6));
 		left=cursor.x();
-	}
-
-	if ((FTC_Manager_LookupFace(fontRenderClass::instance->cacheManager,
-					current_font->scaler.face_id,
-					&current_face) < 0) ||
-		(FTC_Manager_LookupSize(fontRenderClass::instance->cacheManager,
-					&current_font->scaler,
-					&current_font->size) < 0))
-	{
-		eDebug("[eTextPara] renderString: FTC_Manager_Lookup_Size current_font failed!");
-		return -1;
 	}
 
 	std::vector<unsigned long> uc_string, uc_visual;
@@ -744,26 +804,85 @@ int eTextPara::renderString(const char *string, int rflags, int border)
 		uc_string.push_back(unicode);
 	}
 
-	std::vector<unsigned long> uc_shape;
-
-		// character -> glyph conversion
-	shape(uc_shape, uc_string);
-
-		// now do the usual logical->visual reordering
-	int size=uc_shape.size();
-	FriBidiCharType dir=FRIBIDI_TYPE_ON;
-	uc_visual.resize(size);
-		// gaaanz lahm, aber anders geht das leider nicht, sorry.
-	FriBidiChar *array = new FriBidiChar[size];
-	FriBidiChar *target = new FriBidiChar[size];
-	std::copy(uc_shape.begin(), uc_shape.end(), array);
-	if(!fribidi_log2vis(array, size, &dir, target, 0, 0, 0))
+	std::vector<unsigned long> bidi_input;
+	if (arabic_face)
+		bidi_input = uc_string;
+	else
 	{
-		delete [] target;
-		delete [] array;
-		return -1;
+		/* Preserve the legacy path if a skin has not registered NotoArabic. */
+		shape(bidi_input, uc_string);
 	}
-	uc_visual.assign(target, target+size);
+
+		// Resolve bidi order one paragraph at a time. FriBidi's log2vis()
+	// operates on a single paragraph; passing the complete multi-line
+	// About/ScrollLabel text makes direction resolution bleed across line
+	// boundaries and can visually mix Arabic labels with neighbouring
+	// Latin values. Keep explicit and escaped line breaks intact.
+	int size = bidi_input.size();
+	FriBidiCharType dir = FRIBIDI_TYPE_ON;
+	uc_visual.clear();
+	uc_visual.reserve(size);
+	std::vector<int> visual_line_rtl;
+	visual_line_rtl.reserve(size);
+	bool paragraph_rtl = false;
+
+	auto reorderParagraph = [&](size_t begin, size_t end) -> bool
+	{
+		if (begin == end)
+			return true;
+
+		std::vector<FriBidiChar> logical(end - begin);
+		std::vector<FriBidiChar> visual(end - begin);
+		std::copy(bidi_input.begin() + begin, bidi_input.begin() + end, logical.begin());
+
+		FriBidiCharType paragraph_dir = FRIBIDI_TYPE_ON;
+		if (!fribidi_log2vis(logical.data(), logical.size(), &paragraph_dir,
+			visual.data(), 0, 0, 0))
+			return false;
+
+		paragraph_rtl = (paragraph_dir & FRIBIDI_MASK_RTL) != 0;
+		if (paragraph_rtl)
+			dir = FRIBIDI_TYPE_RTL;
+		else if (dir == FRIBIDI_TYPE_ON)
+			dir = FRIBIDI_TYPE_LTR;
+
+		uc_visual.insert(uc_visual.end(), visual.begin(), visual.end());
+		visual_line_rtl.insert(visual_line_rtl.end(), visual.size(), paragraph_rtl ? 1 : 0);
+		return true;
+	};
+
+	size_t paragraph_start = 0;
+	for (size_t pos = 0; pos < bidi_input.size();)
+	{
+		// Enigma2 accepts both real line separators and the escaped \\n
+		// sequence as line breaks in rendered text.
+		if (bidi_input[pos] == '\\' && pos + 1 < bidi_input.size() &&
+			bidi_input[pos + 1] == 'n')
+		{
+			if (!reorderParagraph(paragraph_start, pos))
+				return -1;
+			uc_visual.push_back(bidi_input[pos]);
+			uc_visual.push_back(bidi_input[pos + 1]);
+			visual_line_rtl.push_back(paragraph_rtl ? 1 : 0);
+			visual_line_rtl.push_back(paragraph_rtl ? 1 : 0);
+			pos += 2;
+			paragraph_start = pos;
+		}
+		else if (bidi_input[pos] == '\n' || bidi_input[pos] == 0x8A ||
+			bidi_input[pos] == 0xE08A)
+		{
+			if (!reorderParagraph(paragraph_start, pos))
+				return -1;
+			uc_visual.push_back(bidi_input[pos]);
+			visual_line_rtl.push_back(paragraph_rtl ? 1 : 0);
+			++pos;
+			paragraph_start = pos;
+		}
+		else
+			++pos;
+	}
+	if (!reorderParagraph(paragraph_start, bidi_input.size()))
+		return -1;
 
 	glyphs.reserve(size);
 
@@ -775,6 +894,189 @@ int eTextPara::renderString(const char *string, int rflags, int border)
 	for (std::vector<unsigned long>::const_iterator i(uc_visual.begin());
 		i != uc_visual.end(); ++i)
 	{
+		size_t visual_index = std::distance(uc_visual.cbegin(), i);
+		currentLineRtl = visual_index < visual_line_rtl.size() && visual_line_rtl[visual_index] != 0;
+		/* FriBidi has already put this run in visual order. Restore its
+		 * logical order for HarfBuzz, which then returns RTL glyph order. */
+		unsigned long first = *i;
+		bool arabic_digit = (first >= 0x0660 && first <= 0x0669) ||
+			(first >= 0x06F0 && first <= 0x06F9);
+		bool arabic_run_start = !arabic_digit && ((first >= 0x0600 && first <= 0x06FF) ||
+			(first >= 0x0750 && first <= 0x077F) ||
+			(first >= 0x0870 && first <= 0x089F) ||
+			(first >= 0x08A0 && first <= 0x08FF) ||
+			(first >= 0xFB50 && first <= 0xFDFF) ||
+			(first >= 0xFE70 && first <= 0xFEFF) ||
+			(first >= 0x10EC0 && first <= 0x10EFF) ||
+			(first >= 0x1EE00 && first <= 0x1EEFF));
+
+		if (arabic_face && arabic_run_start && !(rflags & RS_DIRECT))
+		{
+			std::vector<unsigned long> run;
+			std::vector<unsigned long>::const_iterator run_end = i;
+			while (run_end != uc_visual.end())
+			{
+				unsigned long ch = *run_end;
+				bool digit = (ch >= 0x0660 && ch <= 0x0669) ||
+					(ch >= 0x06F0 && ch <= 0x06F9);
+				bool arabic_char = !digit && ((ch >= 0x0600 && ch <= 0x06FF) ||
+					(ch >= 0x0750 && ch <= 0x077F) ||
+					(ch >= 0x0870 && ch <= 0x089F) ||
+					(ch >= 0x08A0 && ch <= 0x08FF) ||
+					(ch >= 0xFB50 && ch <= 0xFDFF) ||
+					(ch >= 0xFE70 && ch <= 0xFEFF) ||
+					(ch >= 0x10EC0 && ch <= 0x10EFF) ||
+					(ch >= 0x1EE00 && ch <= 0x1EEFF) ||
+					ch == 0x200C || ch == 0x200D);
+				/* Arabic combining marks, including Quranic annotation marks. */
+				bool mark = (ch >= 0x0610 && ch <= 0x061A) ||
+					(ch >= 0x064B && ch <= 0x065F) || ch == 0x0670 ||
+					(ch >= 0x06D6 && ch <= 0x06ED) ||
+					(ch >= 0x0898 && ch <= 0x089F) ||
+					(ch >= 0x08D3 && ch <= 0x08FF);
+				if (!arabic_char && !mark)
+					break;
+				run.push_back(ch);
+				++run_end;
+			}
+
+			std::reverse(run.begin(), run.end());
+			std::vector<hb_codepoint_t> hb_run(run.begin(), run.end());
+
+			/* Prefer a single face that covers the complete run. Shaping a
+			 * whole run in its fallback face preserves joining and mark
+			 * placement; per-character substitution after shaping does not. */
+			Font *candidate_fonts[4] = { arabic_font, current_font, replacement_font, fallback_font };
+			FT_Face candidate_faces[4] = { arabic_face, current_face, replacement_face, fallback_face };
+			Font *shaped_font = 0;
+			FT_Face shaped_face = 0;
+			int best_score = -1;
+			for (int candidate = 0; candidate < 4; ++candidate)
+			{
+				if (!candidate_fonts[candidate] || !candidate_faces[candidate])
+					continue;
+				int score = 0;
+				int required = 0;
+				for (std::vector<unsigned long>::const_iterator ch = run.begin(); ch != run.end(); ++ch)
+				{
+					if (*ch == 0x200C || *ch == 0x200D)
+						continue;
+					++required;
+					if (FT_Get_Char_Index(candidate_faces[candidate], *ch))
+						++score;
+				}
+				if (score == required)
+				{
+					shaped_font = candidate_fonts[candidate];
+					shaped_face = candidate_faces[candidate];
+					best_score = score;
+					break;
+				}
+				if (score > best_score)
+				{
+					best_score = score;
+					shaped_font = candidate_fonts[candidate];
+					shaped_face = candidate_faces[candidate];
+				}
+			}
+
+			hb_font_t *run_hb_font = (best_score > 0 && shaped_face) ?
+				hb_ft_font_create_referenced(shaped_face) : NULL;
+			hb_buffer_t *buffer = run_hb_font ? hb_buffer_create() : NULL;
+			bool shaped_ok = buffer != NULL && !hb_run.empty();
+			if (shaped_ok)
+			{
+				hb_buffer_add_codepoints(buffer, &hb_run[0], (int)hb_run.size(), 0, (int)hb_run.size());
+				shaped_ok = hb_buffer_allocation_successful(buffer);
+				if (shaped_ok)
+				{
+					hb_buffer_set_direction(buffer, HB_DIRECTION_RTL);
+					hb_buffer_guess_segment_properties(buffer);
+					hb_shape(run_hb_font, buffer, NULL, 0);
+					shaped_ok = hb_buffer_allocation_successful(buffer);
+				}
+				unsigned int glyph_count = 0;
+				hb_glyph_info_t *infos = hb_buffer_get_glyph_infos(buffer, &glyph_count);
+				hb_glyph_position_t *positions = hb_buffer_get_glyph_positions(buffer, &glyph_count);
+				shaped_ok = shaped_ok && glyph_count > 0 && infos != NULL && positions != NULL;
+				if (shaped_ok)
+				{
+					bool old_kerning = use_kerning;
+					use_kerning = 0;
+					for (unsigned int g = 0; g < glyph_count; ++g)
+					{
+						int glyph_flags = (g == 0) ? nextflags : 0;
+						if (g == 0)
+							nextflags = 0;
+						if (g == 0 && activate_colorreset)
+							glyph_flags |= GS_COLORRESET;
+
+						FT_UInt shaped_glyph = infos[g].codepoint;
+						Font *glyph_font = shaped_font;
+						FT_Face glyph_face = shaped_face;
+						if (!shaped_glyph)
+						{
+							/* Last-resort glyph fallback for a character absent
+							 * from every face selected for this run. */
+							unsigned long source_char = hb_run[infos[g].cluster < hb_run.size() ? infos[g].cluster : 0];
+							FT_Face faces[3] = { current_face, replacement_face, fallback_face };
+							Font *fonts[3] = { current_font, replacement_font, fallback_font };
+							for (int fallback = 0; fallback < 3 && !shaped_glyph; ++fallback)
+							{
+								if (faces[fallback])
+								{
+									shaped_glyph = FT_Get_Char_Index(faces[fallback], source_char);
+									if (shaped_glyph)
+									{
+										glyph_font = fonts[fallback];
+										glyph_face = faces[fallback];
+									}
+								}
+							}
+						}
+
+						if (shaped_glyph)
+						{
+							int advance = (positions[g].x_advance >= 0) ?
+								(positions[g].x_advance + 32) >> 6 :
+								(-positions[g].x_advance + 32) >> 6;
+							if (appendGlyph(glyph_font, glyph_face, shaped_glyph,
+								glyph_flags, rflags, border,
+								run_end == uc_visual.end() && g == glyph_count - 1,
+								g == 0 && activate_newcolor, newcolor, advance) == 0 && !glyphs.empty())
+							{
+								int xoff = positions[g].x_offset >> 6;
+								int yoff = -(positions[g].y_offset >> 6);
+								glyphs.back().x += xoff;
+								glyphs.back().y += yoff;
+								glyphs.back().bbox.moveBy(xoff, yoff);
+							}
+						}
+					}
+					use_kerning = old_kerning;
+					previous = 0;
+					activate_newcolor = false;
+					activate_colorreset = false;
+				}
+			}
+
+			if (buffer)
+				hb_buffer_destroy(buffer);
+			if (run_hb_font)
+				hb_font_destroy(run_hb_font);
+
+			if (shaped_ok)
+			{
+				if (run_end != uc_visual.end())
+					i = run_end - 1;
+				else
+					i = uc_visual.end() - 1;
+				continue;
+			}
+			/* If HarfBuzz cannot allocate/shape this run, fall through to
+			 * the legacy glyph path rather than silently dropping the text. */
+		}
+
 		int isprintable=1;
 		int flags = nextflags;
 		unsigned long chr = *i;
@@ -812,7 +1114,7 @@ int eTextPara::renderString(const char *string, int rflags, int border)
 							goto nprint;
 						case 'c':
 						{
-							char color[9];
+							char color[8];
 							int codeidx;
 							for (codeidx = 0; codeidx < 8; codeidx++)
 							{
@@ -825,7 +1127,6 @@ int eTextPara::renderString(const char *string, int rflags, int border)
 							}
 							if (codeidx == 8)
 							{
-								color[8] = '\0';
 								newcolor = gRGB(color).argb();
 								activate_newcolor = true;
 								activate_colorreset = false;
@@ -889,12 +1190,33 @@ nprint:				isprintable=0;
 				flags |= GS_COLORRESET;
 
 			FT_UInt index = 0;
+			Font *glyph_font = current_font;
+			FT_Face glyph_face = current_face;
 
 				/* FIXME: our font doesn't seem to have a hyphen, so use hyphen-minus for it. */
 			if (chr == 0x2010)
 				chr = '-';
 
-			if (forced_replaces.find(chr) == forced_replaces.end())
+			/* Arabic, Persian and Kurdish blocks. Prefer Noto Arabic even when
+			 * the skin's primary font happens to contain a partial Arabic set. */
+			bool arabic_script =
+				(chr >= 0x0600 && chr <= 0x06FF) ||
+				(chr >= 0x0750 && chr <= 0x077F) ||
+				(chr >= 0x08A0 && chr <= 0x08FF) ||
+				(chr >= 0xFB50 && chr <= 0xFDFF) ||
+				(chr >= 0xFE70 && chr <= 0xFEFF);
+			if (arabic_script && arabic_font && arabic_face &&
+				forced_replaces.find(chr) == forced_replaces.end())
+			{
+				index = (rflags & RS_DIRECT) ? chr : FT_Get_Char_Index(arabic_face, chr);
+				if (index)
+				{
+					glyph_font = arabic_font;
+					glyph_face = arabic_face;
+				}
+			}
+
+			if (!index && forced_replaces.find(chr) == forced_replaces.end())
 				index=(rflags&RS_DIRECT)? chr : FT_Get_Char_Index(current_face, chr);
 
 			if (!index)
@@ -907,14 +1229,14 @@ nprint:				isprintable=0;
 					if (fallback_face)
 						index=(rflags&RS_DIRECT)? chr : FT_Get_Char_Index(fallback_face, chr);
 					if (!index)
-						eDebug("[eTextPara] Unicode U+%4lx not present", chr);
+						eDebug("[eTextPara] unicode U+%4lx not present", chr);
 					else
 						appendGlyph(fallback_font, fallback_face, index, flags, rflags, border, i == uc_visual.end() - 1, activate_newcolor, newcolor);
 				}
 				else
 					appendGlyph(replacement_font, replacement_face, index, flags, rflags, border, i == uc_visual.end() - 1, activate_newcolor, newcolor);
 			} else
-				appendGlyph(current_font, current_face, index, flags, rflags, border, i == uc_visual.end() - 1, activate_newcolor, newcolor);
+				appendGlyph(glyph_font, glyph_face, index, flags, rflags, border, i == uc_visual.end() - 1, activate_newcolor, newcolor);
 
 			activate_newcolor = false;
 			activate_colorreset = false;
@@ -930,10 +1252,9 @@ nprint:				isprintable=0;
 	{
 		lineOffsets.push_back(cursor.y());
 		lineChars.push_back(charCount);
+		lineDirections.push_back(currentLineRtl ? 1 : 0);
 		charCount=0;
 	}
-	delete [] target;
-	delete [] array;
 	return 0;
 }
 
@@ -982,7 +1303,7 @@ void eTextPara::blit(gDC &dc, const ePoint &offset, const gRGB &cbackground, con
 	int buffer_stride=surface->stride;
 
 	bool setcolor = true;
-	std::list<int>::reverse_iterator line_offs_it(lineOffsets.rbegin());
+	std::list<int>::iterator line_offs_it(lineOffsets.begin());
 	std::list<int>::iterator line_chars_it(lineChars.begin());
 	int line_offs=0;
 	int line_chars=0;
@@ -1101,6 +1422,14 @@ void eTextPara::blit(gDC &dc, const ePoint &offset, const gRGB &cbackground, con
 		int sxbase;
 		int sybase;
 		int pitch;
+
+		/* For inverted glyphs a temporary FT_Glyph (grayscale bitmap from
+		 * the image cache) is fetched below; remember it here so it can be
+		 * freed after the CPU rasterizer below consumes it. Always NULL
+		 * for the non-inverted path (which uses the shared sbit cache and
+		 * has no per-call allocation of its own). */
+		FT_Glyph inv_local = NULL;
+
 		if (i->image)
 		{
 			FT_BitmapGlyph glyph = border ? (FT_BitmapGlyph)i->borderimage : (FT_BitmapGlyph)i->image;
@@ -1112,6 +1441,16 @@ void eTextPara::blit(gDC &dc, const ePoint &offset, const gRGB &cbackground, con
 			sxbase = glyph->bitmap.width;
 			sybase = glyph->bitmap.rows;
 			pitch = glyph->bitmap.pitch;
+			/* FreeType reports pitch as the byte stride of the source bitmap.
+			 * For some cache modes / bitmap variants it can be 0, smaller than
+			 * width, or a bit count rather than a byte count - any of which
+			 * makes the row pointer arithmetic below walk into adjacent
+			 * memory that reads as 0xFF, turning every glyph into a solid
+			 * block of the text colour. Clamp it to at least the glyph width
+			 * so a bad pitch can only under-advance (harmless duplicate rows)
+			 * rather than over-read into unrelated data. */
+			if (pitch < sxbase)
+				pitch = sxbase;
 		}
 		else
 		{
@@ -1124,7 +1463,83 @@ void eTextPara::blit(gDC &dc, const ePoint &offset, const gRGB &cbackground, con
 			sxbase=glyph_bitmap->width;
 			sybase=glyph_bitmap->height;
 			pitch = glyph_bitmap->pitch;
+			/* See the identical clamp in the i->image branch above for why. */
+			if (pitch < sxbase)
+				pitch = sxbase;
+
+			/* An inverted glyph (GS_INVERT - the marked/selected range of an
+			 * editing field, e.g. the block cursor at the current insertion
+			 * point) is drawn by the CPU rasterizer below with a colour table
+			 * that swaps foreground and background, and it must NOT be offered
+			 * to the GPU atlas path: gEGLDC::renderGlyph() has no way to draw
+			 * an inverted cell, and the FTC small-bitmap cache can return the
+			 * glyph in a packed format whose bytes the rasterizer's (*s)>>4
+			 * high-nibble extraction mis-reads as full coverage (15) for every
+			 * pixel of the cell - which then gets written as a solid block of
+			 * the foreground colour, obscuring the letter underneath it (the
+			 * bug this branch is fixing).
+			 *
+			 * For inverted glyphs, fetch a proper 8bpp grayscale FT_Bitmap
+			 * from the image cache instead - it always lands in
+			 * FT_PIXEL_MODE_GRAY, one byte per pixel, which the rasterizer
+			 * reads correctly. The resulting FT_Glyph is kept in inv_local
+			 * (NOT stored on i->image/i->borderimage, which would change
+			 * eTextPara's ownership and confuse a later blit() that expects
+			 * the original per-instance border glyphs). It is freed right
+			 * after the rasterizer loop below consumes it. */
+			if (i->flags & GS_INVERT)
+			{
+				if (!i->font->getGlyphImage(i->glyph_index, &inv_local, NULL, 0) && inv_local)
+				{
+					if (inv_local->format != FT_GLYPH_FORMAT_BITMAP)
+					{
+						if (FT_Glyph_To_Bitmap(&inv_local, FT_RENDER_MODE_NORMAL, NULL, 1) ||
+							inv_local->format != FT_GLYPH_FORMAT_BITMAP)
+						{
+							FT_Done_Glyph(inv_local);
+							inv_local = NULL;
+						}
+					}
+					if (inv_local)
+					{
+						FT_BitmapGlyph bg = (FT_BitmapGlyph)inv_local;
+						if (bg->bitmap.buffer)
+						{
+							rxbase = i->x + bg->left + offset.x();
+							rybase = (doTopBottomReordering ? line_offs : i->y) - bg->top + offset.y();
+							sbase = bg->bitmap.buffer;
+							sxbase = bg->bitmap.width;
+							sybase = bg->bitmap.rows;
+							pitch = bg->bitmap.pitch;
+							if (pitch < sxbase)
+								pitch = sxbase;
+						}
+						else
+						{
+							FT_Done_Glyph(inv_local);
+							inv_local = NULL;
+						}
+					}
+				}
+			}
+			else
+			{
+				// Offer this glyph to a hardware-accelerated backend (see
+				// gEGLDC::renderGlyph()) before falling through to the CPU
+				// compositing loop below. Only glyphs from the shared FreeType
+				// small-bitmap cache (this branch, keyed by face+size+index) have
+				// a stable identity worth atlasing - the i->image branch above
+				// (border/pre-rendered glyphs) is per-eTextPara-instance and
+				// isn't offered here; see grc.h's gDC::renderGlyph() comment.
+				uint64_t glyph_key = (uint64_t)(uintptr_t)i->font->scaler.face_id;
+				glyph_key = glyph_key * 1000003ull ^ (uint32_t)i->font->scaler.width;
+				glyph_key = glyph_key * 1000003ull ^ (uint32_t)i->font->scaler.height;
+				glyph_key = glyph_key * 1000003ull ^ (uint32_t)i->glyph_index;
+				if (dc.renderGlyph(ePoint(rxbase, rybase), sbase, sxbase, sybase, pitch, currentforeground, glyph_key))
+					continue;
+			}
 		}
+		dc.onGlyphCpuDrawn();
 		dbase = (__u8*)(surface->data)+buffer_stride*rybase+rxbase*surface->bypp;
 		for (unsigned int c = 0; c < clip.rects.size(); ++c)
 		{
@@ -1225,7 +1640,19 @@ void eTextPara::blit(gDC &dc, const ePoint &offset, const gRGB &cbackground, con
 							{
 								int b=(*s++)>>4;
 								if(b)
-									*td=lookup32[b];
+									/* lookup32[b]'s own alpha byte is only a coverage-interpolated
+									   blend towards this text's *nominal* background alpha -- useful
+									   for smoothing the RGB colour, but not a truthful "what's really
+									   behind this pixel" value. Stamping it verbatim leaves a glyph-
+									   shaped, coverage-dependent alpha footprint in the framebuffer
+									   (near-transparent at AA edges) for what is otherwise a normal,
+									   final, fully-painted pixel. Any later alphablended/rounded-corner
+									   widget that composites on top of this (see the opcode 4 "blend"
+									   case below) reads that leftover footprint back as if it were the
+									   real backdrop, so unrelated text ends up ghosted with the shape
+									   of whatever ordinary text was drawn here before it. Force full
+									   opacity here instead, keeping only the blended RGB. */
+									*td=lookup32[b] | 0xFF000000;
 								++td;
 							}
 							s += extra_source_stride;
@@ -1245,7 +1672,7 @@ void eTextPara::blit(gDC &dc, const ePoint &offset, const gRGB &cbackground, con
 								int b = (*s++) >> 4;
 								if (b)
 								{
-									// unsigned char frame_a = (*td) >> 24 & 0xFF;
+									unsigned char frame_a = (*td) >> 24 & 0xFF;
 									unsigned char frame_r = (*td) >> 16 & 0xFF;
 									unsigned char frame_g = (*td) >> 8 & 0xFF;
 									unsigned char frame_b = (*td) & 0xFF;
@@ -1256,11 +1683,19 @@ void eTextPara::blit(gDC &dc, const ePoint &offset, const gRGB &cbackground, con
 									unsigned char db = lookup32[b] & 0xFF;
 
 #define BLEND(y, x, a) (y + (((x-y) * a)>>8))
+									/* blend the output alpha the same way the color channels are blended,
+									   from whatever is already at the destination towards the glyph's own
+									   ink alpha -- otherwise a fully-opaque foreground color (alpha 0, see
+									   gRGB) turns into a fully-transparent stored alpha (0xFF) at every
+									   pixel the glyph touches, making the text vanish against anything that
+									   composites using that alpha channel (e.g. an alpha-blended layer
+									   painted on top of another one). */
+									frame_a = BLEND(frame_a, (unsigned char)(currentforeground.a ^ 0xFF), da) & 0xFF;
 									frame_r = BLEND(frame_r, dr, da) & 0xFF;
 									frame_g = BLEND(frame_g, dg, da) & 0xFF;
 									frame_b = BLEND(frame_b, db, da) & 0xFF;
 #undef BLEND
-									*td = ((currentforeground.a ^ 0xFF) << 24) | (frame_r << 16) | (frame_g << 8) | frame_b;
+									*td = (frame_a << 24) | (frame_r << 16) | (frame_g << 8) | frame_b;
 								}
 								++td;
 							}
@@ -1272,16 +1707,24 @@ void eTextPara::blit(gDC &dc, const ePoint &offset, const gRGB &cbackground, con
 				}
 			}
 		}
+
+		/* Free the temporary grayscale bitmap fetched above for this inverted
+		 * glyph, now that the rasterizer has fully consumed it. Safe to call
+		 * with NULL. */
+		if (inv_local)
+			FT_Done_Glyph(inv_local);
 	}
 }
 
 void eTextPara::realign(int dir)	// der code hier ist ein wenig merkwuerdig.
 {
 	glyphString::iterator begin(glyphs.begin()), c(glyphs.begin()), end(glyphs.begin()), last;
-	if (dir==dirLeft || (dir==dirBidi && !doTopBottomReordering))
+	std::list<int>::const_iterator line_dir(lineDirections.begin());
+	if (dir == dirLeft)
 		return;
 	while (c != glyphs.end())
 	{
+		bool line_rtl = line_dir != lineDirections.end() && *line_dir++ != 0;
 		int linelength=0;
 		int numspaces=0, num=0;
 		begin=end;
@@ -1320,9 +1763,11 @@ void eTextPara::realign(int dir)	// der code hier ist ein wenig merkwuerdig.
 		case dirCenter:
 		case dirBidi:
 		{
-			int offset=area.width()-linelength;
-			if (dir==dirCenter)
-				offset/=2;
+			int offset = (dir == dirBidi) ?
+				(line_rtl ? area.width() - linelength : 0) :
+				area.width() - linelength;
+			if (dir == dirCenter)
+				offset /= 2;
 			while (begin != end)
 			{
 				begin->bbox.moveBy(offset,0);
@@ -1378,6 +1823,9 @@ void eTextPara::clear()
 
 	current_font = 0;
 	replacement_font = 0;
+	fallback_font = 0;
+	arabic_font = 0;
+	current_face = replacement_face = fallback_face = arabic_face = 0;
 
 	for (unsigned int i = 0; i < glyphs.size(); i++)
 	{
@@ -1385,6 +1833,13 @@ void eTextPara::clear()
 		if (glyphs[i].borderimage) FT_Done_Glyph(glyphs[i].borderimage);
 	}
 	glyphs.clear();
+	lineOffsets.clear();
+	lineChars.clear();
+	lineDirections.clear();
+	charCount = 0;
+	currentLineRtl = false;
+	doTopBottomReordering = false;
+	bboxValid = 0;
 	totalheight = 0;
 }
 

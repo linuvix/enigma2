@@ -403,6 +403,7 @@ void eventData::cacheCorrupt(const char* context)
 
 
 eEPGCache* eEPGCache::instance;
+static pthread_mutex_t file_lock = PTHREAD_MUTEX_INITIALIZER;
 static pthread_mutex_t cache_lock =
 #ifdef __GLIBC__
 	PTHREAD_RECURSIVE_MUTEX_INITIALIZER_NP;
@@ -958,13 +959,14 @@ void eEPGCache::thread()
 	/*emit*/ epgCacheStarted();
 	cleanLoop();
 	runLoop();
-	save();
+	saveCache();
 }
 
 static const char* EPGDAT_IN_FLASH = "/epg.dat";
 
 void eEPGCache::load()
 {
+	singleLock lockfile(file_lock);
 	if (m_filename.empty())
 		m_filename = "/media/hdd/epg.dat";
 	const char* EPGDAT = m_filename.c_str();
@@ -1096,6 +1098,14 @@ void eEPGCache::load()
 
 void eEPGCache::save()
 {
+	Py_BEGIN_ALLOW_THREADS;
+	saveCache();
+	Py_END_ALLOW_THREADS;
+}
+
+void eEPGCache::saveCache()
+{
+	singleLock lockfile(file_lock);
 	if (!load_epg)
 		return;
 	const char* EPGDAT = m_filename.c_str();
@@ -2482,6 +2492,27 @@ PyObject *eEPGCache::search(ePyObject arg)
 								textptr = (const char*)&data[8];
 								textlen = data[7];
 								if (data[8] < 0x20)
+								{
+									/* custom encoding */
+									text = convertDVBUTF8((unsigned char*)textptr, textlen, 0x40, 0);
+									textptr = text.data();
+									textlen = text.length();
+								}
+							}
+							else if ( data[0] == SHORT_EVENT_DESCRIPTOR && querytype == 5 )
+							{
+								/* no 0x4E broadcast: the description is in the text field of the
+								   short event descriptor, text_length sits behind event_name */
+								int text_pos = EIT_SHORT_EVENT_DESCRIPTOR_SIZE + data[5];
+								if (text_pos > data[1] + 1)
+									/* no text field */
+									continue;
+								textlen = data[text_pos];
+								if (!textlen || text_pos + textlen > data[1] + 1)
+									/* empty or truncated */
+									continue;
+								textptr = (const char*)&data[text_pos + 1];
+								if ((unsigned char)textptr[0] < 0x20)
 								{
 									/* custom encoding */
 									text = convertDVBUTF8((unsigned char*)textptr, textlen, 0x40, 0);

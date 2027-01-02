@@ -1318,7 +1318,7 @@ void eDVBFrontend::calculateSignalQuality(int snr, int &signalquality, int &sign
 	{
 		ret = snr;
 	}
-	else if (!strncmp(m_description, "Si2166D", 7)) // S2 - SF8008/HD51/AB Pulse 4K(mini)/GB Trio 4K/Zgemma more models/DM9O0/DM920
+	else if (!strncmp(m_description, "Si2166D", 7) || strstr(m_description, "Si2169D")) // S2/S2X - SF8008/HD51/AB Pulse 4K(mini)/GB Trio 4K/Zgemma more models/DM9O0/DM920
 	{
 		ret = snr;
 		sat_max = 1620;
@@ -2206,6 +2206,13 @@ void eDVBFrontend::setFrontend(bool recvEvents)
 			p[cmdseq.num].cmd = DTV_SYMBOL_RATE, p[cmdseq.num].u.data = parm.symbol_rate, cmdseq.num++;
 
 			p[cmdseq.num].cmd = DTV_INNER_FEC;
+#ifdef DREAMBOX
+			// Si2166D/Si2169D can false-lock DVB-S2 when given a fixed FEC hint.
+			// The MODCOD is carried in the physical-layer header, so let the demodulator detect it.
+			if (system == SYS_DVBS2 && (!strcmp(m_description, "Si2166D") || !strcmp(m_description, "Si2169D")))
+				p[cmdseq.num].u.data = FEC_AUTO;
+			else
+#endif
 			switch (parm.fec)
 			{
 				case eDVBFrontendParametersSatellite::FEC_1_2: p[cmdseq.num].u.data = FEC_1_2; break;

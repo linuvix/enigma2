@@ -184,7 +184,7 @@ class ServiceList(GUIComponent):
 
 		def colorServiceNextDescriptionSelectedFallback(value):
 			self.l.setColor(eListboxServiceContent.eventNextForegroundSelectedFallback, parseColor(value))
-			
+
 		def colorServiceRemainingDescriptionFallback(value):
 			self.l.setColor(eListboxServiceContent.eventRemainingForegroundFallback, parseColor(value))
 
@@ -405,13 +405,18 @@ class ServiceList(GUIComponent):
 		self.l.setItemHeight(self.ItemHeightTwoLine if self.two_lines_val else self.ItemHeight)
 
 	def getSelectionPosition(self):
-		# Adjust absolute index to index in displayed view
+		# Adjust absolute index to index in displayed view.
+		position = self.instance.position()
+		if self.ItemHeight <= 0 or self.listHeight <= 0:
+			return self.listWidth + position.x(), position.y()
 		rowCount = self.listHeight // self.ItemHeight
+		if rowCount <= 0:
+			return self.listWidth + position.x(), position.y()
 		index = self.getCurrentIndex() % rowCount
-		sely = self.instance.position().y() + self.ItemHeight * index
-		if sely >= self.instance.position().y() + self.listHeight:
+		sely = position.y() + self.ItemHeight * index
+		if sely >= position.y() + self.listHeight:
 			sely -= self.listHeight
-		return self.listWidth + self.instance.position().x(), sely
+		return self.listWidth + position.x(), sely
 
 	def setFontsize(self):
 		self.ServiceNumberFont = gFont(self.ServiceNumberFontName, self.ServiceNumberFontSize + config.usage.servicenum_fontsize.value)

@@ -22,6 +22,34 @@ std::string toLower(std::string& data) {
     return data_tmp;
 }
 
+static int getEventProgress(int width, time_t now, int event_begin, int event_duration)
+{
+	if (width <= 0 || event_duration <= 0)
+		return 0;
+
+	long long elapsed = static_cast<long long>(now) - event_begin;
+	if (elapsed <= 0)
+		return 0;
+	if (elapsed >= event_duration)
+		return width;
+
+	return static_cast<int>(elapsed * width / event_duration);
+}
+
+static int getEventProgressPercent(time_t now, int event_begin, int event_duration)
+{
+	if (event_duration <= 0)
+		return 0;
+
+	long long elapsed = static_cast<long long>(now) - event_begin;
+	if (elapsed <= 0)
+		return 0;
+	if (elapsed >= event_duration)
+		return 100;
+
+	return static_cast<int>(elapsed * 100 / event_duration);
+}
+
 
 void eListboxServiceContent::addService(const eServiceReference &service, bool beforeCurrent)
 {
@@ -90,11 +118,16 @@ void eListboxServiceContent::setRoot(const eServiceReference &root, bool justSet
 		m_lst=0;
 		return;
 	}
-	ASSERT(m_service_center);
+	if (!m_service_center)
+	{
+		eDebug("[eListboxServiceContent] service center unavailable");
+		FillFinished();
+		return;
+	}
 
 	if (m_service_center->list(m_root, m_lst))
 		eDebug("[eListboxServiceContent] no list available!");
-	else if (m_lst->getContent(m_list))
+	else if (!m_lst || m_lst->getContent(m_list))
 		eDebug("[eListboxServiceContent] getContent failed");
 
 	FillFinished();
@@ -177,12 +210,14 @@ PyObject *eListboxServiceContent::getList()
 
 int eListboxServiceContent::getNextBeginningWithChar(char c)
 {
+	if (!m_service_center)
+		return 0;
 	int index=0;
 	for (list::iterator i(m_list.begin()); i != m_list.end(); ++i, ++index)
 	{
 		std::string text;
 		ePtr<iStaticServiceInformation> service_info;
-		if (m_service_center->info(*i, service_info))
+		if (!m_service_center || m_service_center->info(*i, service_info) || !service_info)
 		{
 			continue; // failed to find service handler
 		}
@@ -206,7 +241,7 @@ int eListboxServiceContent::getNextBeginningWithChar(char c)
 
 int eListboxServiceContent::getPrevMarkerPos()
 {
-	if (!m_listbox)
+	if (!m_listbox || !cursorValid())
 		return 0;
 	list::iterator i(m_cursor);
 	int index = m_cursor_number;
@@ -237,7 +272,7 @@ int eListboxServiceContent::getPrevMarkerPos()
 
 int eListboxServiceContent::getNextMarkerPos()
 {
-	if (!m_listbox)
+	if (!m_listbox || !cursorValid())
 		return 0;
 	list::iterator i(m_cursor);
 	int index = m_cursor_number;
@@ -291,14 +326,19 @@ int eListboxServiceContent::markedQueryNext(eServiceReference &ref)
 
 int eListboxServiceContent::lookupService(const eServiceReference &ref)
 {
-		/* shortcut for cursor */
-	if (ref == *m_cursor)
+	/* shortcut for cursor */
+	if (cursorValid() && ref == *m_cursor)
 		return m_cursor_number;
-		/* otherwise, search in the list.. */
-	int index = 0;
-	for (list::const_iterator i(m_list.begin()); i != m_list.end(); ++i, ++index);
 
-		/* this is ok even when the index was not found. */
+	/* otherwise, search in the list */
+	int index = 0;
+	for (list::const_iterator i(m_list.begin()); i != m_list.end(); ++i, ++index)
+	{
+		if (*i == ref)
+			return index;
+	}
+
+	/* return the list size when the service was not found */
 	return index;
 }
 
@@ -339,6 +379,8 @@ void eListboxServiceContent::setPixmap(int type, ePtr<gPixmap> &pic)
 
 void eListboxServiceContent::sort()
 {
+	if (!m_service_center)
+		return;
 	if (!m_lst)
 		m_service_center->list(m_root, m_lst);
 	if (m_lst)
@@ -442,7 +484,7 @@ int eListboxServiceContent::setCurrentMarked(bool state)
 		m_listbox->entryChanged(cursorResolve(m_cursor_number));
 		if (!state)
 		{
-			if (!m_lst)
+			if (!m_lst && m_service_center)
 				m_service_center->list(m_root, m_lst);
 			if (m_lst)
 			{
@@ -623,8 +665,13 @@ void eListboxServiceContent::setItemHeight(int height)
 
 bool eListboxServiceContent::checkServiceIsRecorded(eServiceReference ref)
 {
+	// The listbox can still be painted while navigation is being torn down.
+	eNavigation *nav = eNavigation::getInstance();
+	if (!nav)
+		return false;
+
 	std::map<ePtr<iRecordableService>, eServiceReference, std::less<iRecordableService*> > recordedServices;
-	recordedServices = eNavigation::getInstance()->getRecordingsServices();
+	recordedServices = nav->getRecordingsServices();
 	for (std::map<ePtr<iRecordableService>, eServiceReference >::iterator it = recordedServices.begin(); it != recordedServices.end(); ++it)
 	{
 		if (ref.flags & eServiceReference::isGroup)
@@ -632,7 +679,11 @@ bool eListboxServiceContent::checkServiceIsRecorded(eServiceReference ref)
 			ePtr<iDVBChannelList> db;
 			ePtr<eDVBResourceManager> res;
 			eDVBResourceManager::getInstance(res);
+			if (!res)
+				continue;
 			res->getChannelList(db);
+			if (!db)
+				continue;
 			eBouquet *bouquet = NULL;
 			if (!db->getBouquet(ref, bouquet))
 			{
@@ -726,11 +777,22 @@ void eListboxServiceContent::paint(gPainter &painter, eWindowStyle &style, const
 		}
 	}
 
+	int gradient_mode = (marked ? 2 : 0) + (selected ? 1 : 0);
+	bool item_gradient = local_style && local_style->m_gradient_set[gradient_mode];
+
 	if (!local_style || !local_style->m_transparent_background)
 		/* if we have no transparent background */
 	{
+		/* A configured item gradient takes precedence over a flat background or pixmap. */
+		if (item_gradient)
+		{
+			if (radius)
+				painter.setRadius(radius, edges);
+			painter.setGradient(local_style->m_gradient_colors[gradient_mode], local_style->m_gradient_direction[gradient_mode], local_style->m_gradient_alphablend[gradient_mode]);
+			painter.drawRectangle(itemRect);
+		}
 		/* blit background picture, if available (otherwise, clear only) */
-		if (local_style && local_style->m_background)
+		else if (local_style && local_style->m_background)
 		{
 			if (widget_radius)
 				painter.setRadius(widget_radius, widget_edges);
@@ -758,7 +820,14 @@ void eListboxServiceContent::paint(gPainter &painter, eWindowStyle &style, const
 			painter.blit(local_style->m_background, offset, eRect(), gPainter::BT_ALPHABLEND);
 		}
 
-		if (selected && !local_style->m_selection && !local_style->m_selection_large)
+		if (item_gradient)
+		{
+			if (radius)
+				painter.setRadius(radius, edges);
+			painter.setGradient(local_style->m_gradient_colors[gradient_mode], local_style->m_gradient_direction[gradient_mode], local_style->m_gradient_alphablend[gradient_mode]);
+			painter.drawRectangle(itemRect);
+		}
+		else if (selected && !local_style->m_selection && !local_style->m_selection_large)
 		{
 			if (!radius)
 				painter.clear();
@@ -806,7 +875,8 @@ void eListboxServiceContent::paint(gPainter &painter, eWindowStyle &style, const
 
 		/* get service information */
 		ePtr<iStaticServiceInformation> service_info;
-		m_service_center->info(ref, service_info);
+		if (m_service_center)
+			m_service_center->info(ref, service_info);
 		bool isMarker = ref.flags & eServiceReference::isMarker;
 		bool isDirectory = ref.flags & eServiceReference::isDirectory;
 		bool isPlayable = !(isDirectory || isMarker);
@@ -1027,7 +1097,7 @@ void eListboxServiceContent::paint(gPainter &painter, eWindowStyle &style, const
 			}
 			ePtr<gPixmap> &pixmap_mDir = isMarker ? m_pixmaps[picMarker] : isDirectory ? m_pixmaps[picFolder] : m_pixmaps[picElements];;
 			if (isMarker || isDirectory) {
-				if (isDirectory || (isMarker && !m_marker_as_line)) {
+				if ((isDirectory || (isMarker && !m_marker_as_line)) && pixmap_mDir) {
 					eSize pixmap_size = pixmap_mDir->size();
 					if (pixmap_size.width() < 125 || pixmap_size.height() < m_itemheight)
 						xoffsMarker = xoffs + pixmap_size.width() + 16;
@@ -1089,7 +1159,7 @@ void eListboxServiceContent::paint(gPainter &painter, eWindowStyle &style, const
 						int pb_ypos = offset.y() + pb_yoffs_corr + (m_itemheight/2 - m_progressbar_height - 2 * m_progressbar_border_width) / 2;
 						int pb_width = progressBarRect.width() - 2 * m_progressbar_border_width;
 						gRGB ProgressbarBorderColor = 0xdfdfdf;
-						int evt_done = pb_width * (now - event_begin) / event_duration;
+						int evt_done = getEventProgress(pb_width, now, event_begin, event_duration);
 
 						if (!startsWith(m_progress_mode, "perc")) {
 							// the progress data...
@@ -1165,7 +1235,7 @@ void eListboxServiceContent::paint(gPainter &painter, eWindowStyle &style, const
 					std::string percent = "";
 					if (startsWith(m_progress_mode, "perc")) {
 						char buffer[15];
-						snprintf(buffer, sizeof(buffer), "%d %%", (int)(100 * (now - event_begin) / event_duration));
+						snprintf(buffer, sizeof(buffer), "%d %%", getEventProgressPercent(now, event_begin, event_duration));
 						percent = buffer;
 					}
 
@@ -1316,20 +1386,24 @@ void eListboxServiceContent::paint(gPainter &painter, eWindowStyle &style, const
 
 			if (isDirectory || (isMarker && !m_marker_as_line)) {
 				ePtr<gPixmap> &pixmap_mDir = isMarker ? m_pixmaps[picMarker] : isDirectory ? m_pixmaps[picFolder] : m_pixmaps[picElements];;
-				eSize pixmap_size = pixmap_mDir->size();
-				if (pixmap_size.height() < m_itemheight){
-					eRect area = eRect(xoffs, offset.y() + (ctrlHeight - pixmap_size.height())/2, pixmap_size.width(), pixmap_size.height());
-					painter.clip(area);
-					painter.blit(pixmap_mDir, ePoint(area.left(), area.top()), area, gPainter::BT_ALPHABLEND);
-				} else {
-					int pflags = gPainter::BT_ALPHABLEND | gPainter::BT_KEEP_ASPECT_RATIO | gPainter::BT_HALIGN_CENTER | gPainter::BT_VALIGN_CENTER;
-					eRect area = eRect(xoffs, offset.y(), m_itemheight, m_itemheight);
-					painter.clip(area);
-					painter.blitScale(pixmap_mDir, eRect(xoffs, offset.y(), m_itemheight, m_itemheight), area, pflags);
+				int pixmap_width = 0;
+				if (pixmap_mDir) {
+					eSize pixmap_size = pixmap_mDir->size();
+					pixmap_width = pixmap_size.width();
+					if (pixmap_size.height() < m_itemheight){
+						eRect area = eRect(xoffs, offset.y() + (ctrlHeight - pixmap_size.height())/2, pixmap_size.width(), pixmap_size.height());
+						painter.clip(area);
+						painter.blit(pixmap_mDir, ePoint(area.left(), area.top()), area, gPainter::BT_ALPHABLEND);
+					} else {
+						int pflags = gPainter::BT_ALPHABLEND | gPainter::BT_KEEP_ASPECT_RATIO | gPainter::BT_HALIGN_CENTER | gPainter::BT_VALIGN_CENTER;
+						eRect area = eRect(xoffs, offset.y(), m_itemheight, m_itemheight);
+						painter.clip(area);
+						painter.blitScale(pixmap_mDir, eRect(xoffs, offset.y(), m_itemheight, m_itemheight), area, pflags);
+					}
+					painter.clippop();
 				}
-				painter.clippop();
 
-				painter.renderPara(paraServiceName, ePoint(xoffs + pixmap_size.width() + m_items_distances, offset.y() + ((ctrlHeight - bboxServiceName.height())/2)));
+				painter.renderPara(paraServiceName, ePoint(xoffs + pixmap_width + (pixmap_width ? m_items_distances : 0), offset.y() + ((ctrlHeight - bboxServiceName.height())/2)));
 
 			} else if (isMarker && m_marker_as_line) {
 				int mTextLeft = (m_itemsize.width() - bboxServiceName.width())/2;
@@ -1371,7 +1445,7 @@ void eListboxServiceContent::paint(gPainter &painter, eWindowStyle &style, const
 				int pb_ypos = offset.y() + (m_itemheight - m_progressbar_height - 2 * m_progressbar_border_width) / 2;
 				int pb_width = progressBarRect.width() - 2 * m_progressbar_border_width;
 				gRGB ProgressbarBorderColor = 0xdfdfdf;
-				int evt_done = pb_width * (now - event_begin) / event_duration;
+				int evt_done = getEventProgress(pb_width, now, event_begin, event_duration);
 
 				if (eventProgressConfig == "barleft" || eventProgressConfig == "percleft") {
 					xoffs += progressBarRect.width() + m_items_distances;
@@ -1621,7 +1695,7 @@ void eListboxServiceContent::paint(gPainter &painter, eWindowStyle &style, const
 						}
 
 						char buffer[15];
-						snprintf(buffer, sizeof(buffer), "%d %%", (int)(100 * (now - event_begin) / event_duration));
+						snprintf(buffer, sizeof(buffer), "%d %%", getEventProgressPercent(now, event_begin, event_duration));
 						std::string percent = buffer;
 						ePtr<eTextPara> paraPerc = new eTextPara(eRect(pb_xpos, 0, progressBarRect.width(), m_itemheight));
 						paraPerc->setFont(m_element_font[celServiceInfo]);

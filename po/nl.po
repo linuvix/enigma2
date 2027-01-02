@@ -4,14 +4,14 @@ msgstr ""
 "Report-Msgid-Bugs-To: \n"
 "POT-Creation-Date: 2026-11-21 09:49+0100\n"
 "PO-Revision-Date: \n"
-"Last-Translator: WanWizard <wanwizard@openpli.org>\n"
+"Last-Translator: Tech <tech@openpli.org>\n"
 "Language-Team: PLiteam <translators@openpli.org>\n"
 "Language: nl\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
-"X-Generator: Poedit 3.10\n"
+"X-Generator: Poedit 3.9\n"
 
 msgid ""
 "\n"
@@ -25,7 +25,7 @@ msgid ""
 "After pressing OK, please wait!"
 msgstr ""
 "\n"
-"Na indrukken van Ok, een moment geduld aub!"
+"Na indrukken van Ok, een moment geduld alstublieft!"
 
 msgid ""
 "\n"
@@ -50,7 +50,7 @@ msgstr ""
 "Timer '%s' uitgeschakeld!"
 
 msgid " (+5 volt terrestrial)"
-msgstr " (+5 volt terrestrial)"
+msgstr " (+5 volt voor terrestrische antenne)"
 
 msgid " (0 - all networks)"
 msgstr " (0 - alle netwerken)"
@@ -385,7 +385,7 @@ msgid "(empty)"
 msgstr "(leeg)"
 
 msgid "(not activated)"
-msgstr "(gedéactiveerd)"
+msgstr "(uitgeschakeld)"
 
 msgid "(old model)"
 msgstr "(oud model)"
@@ -459,7 +459,7 @@ msgid "2"
 msgstr "2"
 
 msgid "2 new lines"
-msgstr "2 nieuwe lijnen"
+msgstr "2 nieuwe regels"
 
 msgid "20 MB/s"
 msgstr "20 MB/s"
@@ -552,10 +552,10 @@ msgid "A color filter can be used for better readability of DVB subtitles."
 msgstr "Een kleurfilter kan worden gebruikt om DVB ondertitels beter leesbaar te maken."
 
 msgid "A completed recording timer is about to put your receiver in standby mode. Would you like to proceed?"
-msgstr "Een opname die gereed is wil de ontvanger in stand-by zetten. Akkoord?"
+msgstr "Een voltooide opnametimer staat op het punt de ontvanger in stand-by te zetten. Wilt u doorgaan?"
 
 msgid "A completed recording timer is about to shut down your receiver. Would you like to proceed?"
-msgstr "Een opname die gereed is wil de ontvanger uitschakelen. Nu afsluiten?"
+msgstr "Een voltooide opnametimer staat op het punt de ontvanger uit te schakelen. Wilt u doorgaan?"
 
 #, python-format
 msgid "A configuration file (%s) has been modified since it was installed. Would you like to keep the modified version?"
@@ -611,10 +611,10 @@ msgstr ""
 "Wilt u de tweede netwerkinterface uitschakelen?"
 
 msgid "A sleep timer is about to put your receiver in standby mode. Would you like to proceed?"
-msgstr "Een slaaptimer wil de ontvanger in stand-by zetten. Akkoord?"
+msgstr "Een slaaptimer staat op het punt de ontvanger in stand-by te zetten. Wilt u doorgaan?"
 
 msgid "A sleep timer is about to shut down your receiver. Would you like to proceed?"
-msgstr "Een slaaptimer wilt de ontvanger uitschakelen. Nu uitschakelen?"
+msgstr "Een slaaptimer staat op het punt de ontvanger uit te schakelen. Wilt u doorgaan?"
 
 msgid ""
 "A timer failed to record!\n"
@@ -630,7 +630,7 @@ msgid "AAC downmix"
 msgstr "AAC downmix"
 
 msgid "AAC transcoding"
-msgstr "AAC transcoding"
+msgstr "AAC-transcodering"
 
 msgid "AAC+ downmix"
 msgstr "AAC downmix"
@@ -645,7 +645,7 @@ msgid "AC3 downmix"
 msgstr "AC3 downmix"
 
 msgid "AC3 transcoding"
-msgstr "AC3 transcoding"
+msgstr "AC3-transcodering"
 
 msgid "ACQUIRING TSID/ONID"
 msgstr "VERKRIJG TSID/ONID"
@@ -708,7 +708,7 @@ msgid "Activate timeshift End"
 msgstr "Beëindig de timeshift"
 
 msgid "Activate timeshift end and pause"
-msgstr "Beëindig de timestift en pauzeer"
+msgstr "Beëindig de timeshift en pauzeer"
 
 msgid "Adapter settings"
 msgstr "Adapterinstellingen"
@@ -795,10 +795,10 @@ msgid "Additional cable of motorized LNB"
 msgstr "Tweede kabel van een draaibare installatie"
 
 msgid "Additional information on infobar"
-msgstr "Toon aanvullende informatie op de informatiebalk"
+msgstr "Aanvullende informatie op de informatiebalk"
 
 msgid "Additional motor options allow you to enter details from your motor's spec sheet so enigma can work out how long it will take to move the dish from one satellite to another satellite."
-msgstr "Met aanvullende motoropties kunt u details van de specificaties uw motor invoeren waarmee Enigma kan bepalen hoe lang het duurt om de schotel van de ene naar de andere satelliet te verplaatsen."
+msgstr "Met de aanvullende motoropties kunt u gegevens uit de specificaties van uw motor invoeren. Enigma kan daarmee berekenen hoelang het duurt om de schotel van de ene satelliet naar de andere te draaien."
 
 msgid "Additional motor options allow you to enter details from your motor's spec sheet so enigma can work out how long it will take to move to another satellite."
 msgstr "Met aanvullende motoropties kunt u details van de specificaties van uw motor invoeren waarmee Enigma kan bepalen hoe lang het duurt om naar een andere satelliet te switchen."
@@ -831,7 +831,7 @@ msgid "After event"
 msgstr "Na opname"
 
 msgid "Aggressive"
-msgstr "Aggressief"
+msgstr "Agressief"
 
 msgid "Aland Islands"
 msgstr "Aland eilanden"
@@ -897,7 +897,7 @@ msgid "Allow 12bit"
 msgstr "Sta 12bit toe"
 
 msgid "Allow instantly toggle alternative infobars"
-msgstr "Maak het mogelijk om direct tussen alternatieve infobalken te schakelen"
+msgstr "Het direct wisselen tussen alternatieve informatiebalken toestaan"
 
 msgid "Allow quitting movie player with exit"
 msgstr "Verlaat de movieplayer d.m.v. de 'exit' toets"
@@ -966,7 +966,7 @@ msgid "An error occurred - Please try again later"
 msgstr "Fout geconstateerd - probeer het later opnieuw"
 
 msgid "An error occurred while downloading the packetlist. Please try again."
-msgstr "Er is een fout opgetreden bij het downloaden van de pakketlijst. Probeer het aub opnieuw."
+msgstr "Er is een fout opgetreden bij het downloaden van de pakketlijst. Probeer het opnieuw."
 
 msgid "An unknown error occurred!"
 msgstr "Er heeft zich een onbekende fout voorgedaan!"
@@ -987,7 +987,7 @@ msgid "Antarctica"
 msgstr "Antarctica"
 
 msgid "Antigua and Barbuda"
-msgstr "Antigua en Barbados"
+msgstr "Antigua en Barbuda"
 
 msgid "Any activity"
 msgstr "Elke activiteit"
@@ -996,7 +996,7 @@ msgid "Arabic"
 msgstr "Arabisch"
 
 msgid "Are you sure to delete all cuts and marks?"
-msgstr "Weet u zeker dat u alle verwijderde images wilt herstellen?"
+msgstr "Weet u zeker dat u alle knippunten en markeringen wilt verwijderen?"
 
 msgid "Are you sure to delete image:"
 msgstr "Weet u zeker dat u images wilt verwijderen:"
@@ -1106,7 +1106,7 @@ msgid "Audio PID%s, codec & lang"
 msgstr "Audio PID%s, codec & lang"
 
 msgid "Audio Selection Actions"
-msgstr "Audio selectie actie(s)"
+msgstr "Acties voor audioselectie"
 
 msgid "Audio auto volume level"
 msgstr "Automatisch volume"
@@ -1115,16 +1115,16 @@ msgid "Audio description for the visually impaired"
 msgstr "Audiobeschrijving voor visueel gehandicapten"
 
 msgid "Audio language selection 1"
-msgstr "Audio. Taalkeuze 1"
+msgstr "Audiotaal selecteren 1"
 
 msgid "Audio language selection 2"
-msgstr "Audio. Taalkeuze 2"
+msgstr "Audiotaal selecteren 2"
 
 msgid "Audio language selection 3"
-msgstr "Audio. Taalkeuze 3"
+msgstr "Audiotaal selecteren 3"
 
 msgid "Audio language selection 4"
-msgstr "Audio. Taalkeuze 4"
+msgstr "Audiotaal selecteren 4"
 
 msgid "Audio options..."
 msgstr "Audio opties..."
@@ -1178,7 +1178,7 @@ msgid "Auto focus commencing..."
 msgstr "Starten van de auto focus..."
 
 msgid "Auto language selection"
-msgstr "Automatische taalkeuzeselectie"
+msgstr "Automatische taalselectie"
 
 msgid "Auto play blu-ray file"
 msgstr "Speel blu-ray bestand automatisch af"
@@ -1197,7 +1197,7 @@ msgid "Autoinstalling Completed"
 msgstr "(Auto)installatie is afgerond"
 
 msgid "Autoinstalling please wait for packages being updated"
-msgstr "Autoinstallatie, wacht totdat alle packages ge-update zijn"
+msgstr "Automatische installatie: wacht tot de pakketten zijn bijgewerkt"
 
 msgid "Automatic"
 msgstr "Automatisch"
@@ -1221,7 +1221,7 @@ msgid "Automatically put the TV in standby whenever the receiver goes into stand
 msgstr "Indien geactiveerd, dan wordt ook de TV in stand-by gezet zodra de ontvanger naar stand-by gaat."
 
 msgid "Automatically run FastScan 90 seconds after each entry into standby and every 24 hours while remaining in standby. If a recording is in progress, retry after one hour. Select 'multi' to scan multiple providers."
-msgstr "Laat een FastScan automatisch 90 seconden na het activeren van de stand-by modus uitvoeren. Als er een opname bezig is, probeer het dan na een uur opnieuw. Selecteer ‘multi’ om meerdere providers te scannen."
+msgstr "FastScan automatisch uitvoeren 90 seconden nadat de ontvanger in stand-by is gezet en vervolgens elke 24 uur zolang de ontvanger in stand-by blijft. Als er een opname bezig is, wordt het na één uur opnieuw geprobeerd. Selecteer 'multi' om meerdere providers te scannen."
 
 msgid "Automatically start timeshift after"
 msgstr "Timeshift automatisch starten na .. seconden"
@@ -1236,7 +1236,7 @@ msgid "Available locales are:"
 msgstr "Beschikbare talen:"
 
 msgid "Azerbaijan"
-msgstr "Azerbaijan"
+msgstr "Azerbeidzjan"
 
 msgid "B"
 msgstr "B"
@@ -1292,7 +1292,7 @@ msgid "Bahrain"
 msgstr "Bahrain"
 
 msgid "Bambini Accompagnati"
-msgstr "Bambini Accompagnati"
+msgstr "Kinderen onder begeleiding"
 
 msgid "Band"
 msgstr "Band"
@@ -1319,7 +1319,7 @@ msgid "Before sending the command to switch the TV to standby, the receiver can 
 msgstr "Indien geactiveerd, dan zal de ontvanger voordat deze de opdracht verstuurt om de tv in stand-by te zetten, testen of een apparaat dat op de tv is aangesloten, reageert op een 'ping'. Als dit het geval is, dan wordt een 'bron-inactief' signaal in plaats van een 'standaard' signaal naar de TV gestuurd."
 
 msgid "Before sending the command to switch the TV to standby, the receiver tests if all the other devices plugged to TV are in standby. If they are not, the 'sourceinactive' command will be sent to the TV instead of the 'standby' command."
-msgstr "Indien geactiveerd, dan stelt u in dat voordat de TV naar stand-by gaat, de ontvanger test of alle andere ontvangers die op de TV zijn aangesloten, in stand-by staan. Als dit niet het geval is, dan wordt een 'source-active' signaal in plaats van een 'standaard' signaal naar de TV gestuurd."
+msgstr "Als deze optie is ingeschakeld, controleert de ontvanger voordat de tv naar stand-by gaat of alle andere apparaten die op de tv zijn aangesloten ook in stand-by staan. Zo niet, dan wordt het commando 'sourceinactive' in plaats van 'standby' naar de tv gestuurd."
 
 msgid "Begin time"
 msgstr "Starttijd"
@@ -1416,10 +1416,10 @@ msgid "Bootup time"
 msgstr "Opstarttijd"
 
 msgid "Bosnia and Herzegovina"
-msgstr "Bosnië Herzegovina"
+msgstr "Bosnië en Herzegovina"
 
 msgid "Both panels"
-msgstr "Beide schermen"
+msgstr "Beide panelen"
 
 msgid "Botswana"
 msgstr "Botswana"
@@ -1553,7 +1553,7 @@ msgid "Calculation complete"
 msgstr "Berekening gereed"
 
 msgid "Calibrate"
-msgstr "Calibreren"
+msgstr "Kalibreren"
 
 msgid "Cambodia"
 msgstr "Cambodja"
@@ -1601,7 +1601,7 @@ msgstr ""
 "Met geel gaat u terug naar dit startscherm."
 
 msgid "Can only find a network drive to store the backup this means after the flash the autorestore will not work. Alternativaly you can mount the network drive after the flash and perform a manufacurer reset to autorestore"
-msgstr "Ik kan enkel een netwerkdevice vinden om de backup op te slaan waardoor herstellen na het flashen niet zal werken. Als alternatief kunt u na het flashen de netwerkdrive mounten en vervolgens een fabrieksreset uitvoeren om daarna een herstelbewerking uit te voeren."
+msgstr "Er is alleen een netwerkschijf beschikbaar om de back-up op te slaan. Daardoor werkt automatisch herstellen na het flashen niet. U kunt de netwerkschijf na het flashen koppelen en vervolgens de fabrieksinstellingen herstellen om de back-up terug te zetten."
 
 msgid "Canada"
 msgstr "Canada"
@@ -1628,7 +1628,7 @@ msgid "Cancel execution?"
 msgstr "Annuleer de opdracht?"
 
 msgid "Cancelled upon user request"
-msgstr "Geannuleerd a.g.v. een verzoek van de gebruiker"
+msgstr "Geannuleerd op verzoek van de gebruiker"
 
 msgid "Cannot delete downloaded image"
 msgstr "Gedownloade images kunnen niet verwijderd worden"
@@ -1721,7 +1721,7 @@ msgid "Channel Select Base Actions"
 msgstr "Zenderkeuze basis actie(s)"
 
 msgid "Channel Select EPG Actions"
-msgstr "Zender kies de EPG actie(s)"
+msgstr "Acties voor EPG-selectie in de zenderlijst"
 
 msgid "Channel Select Edit Actions"
 msgstr "Wijzigen zenderkeuze actie(s)"
@@ -1736,7 +1736,7 @@ msgid "Channel list type"
 msgstr "Zenderlijsttype"
 
 msgid "Channel not in services list"
-msgstr "Kanaal komt niet voor in de zenderlijst"
+msgstr "Deze zender staat niet in de zenderlijst"
 
 msgid "Channel selection"
 msgstr "Zenderkeuze"
@@ -1778,7 +1778,7 @@ msgid "Check"
 msgstr "Controleer"
 
 msgid "Check the internet connection"
-msgstr "Controleer uw internetverbinding"
+msgstr "Controleer uw internetverbinding."
 
 msgid "Check the internet connection again"
 msgstr "Controleer nogmaals of u een internetverbinding heeft"
@@ -2046,7 +2046,7 @@ msgstr ""
 
 msgid "Configure how long finished events should remain visible in the EPG. Useful when you need information about an event which has just finished, or has been delayed (or for plugins that support catchup)."
 msgstr ""
-"Configureer hoe lang afgelopen programma's zichtbaar moet blijven in de EPG. Dit is vooral handig wanneer u informatie wenst over een programma wat net afgelopen is, of vertraagd is.\n"
+"Stel in hoelang afgelopen programma's zichtbaar blijven in de EPG. Dit is handig wanneer u informatie wilt bekijken over een programma dat net is afgelopen of is vertraagd.\n"
 " Ook handig bij plug-ins die 'terugkijken' ondersteunen."
 
 msgid "Configure how many channels are shown in the selection list."
@@ -2078,7 +2078,7 @@ msgid "Configure if and how long the latest service in Picture in Picture mode w
 msgstr ""
 "Hiermee stelt u in of en hoe lang het laatste kanaal in de PIP wordt onthouden.\n"
 "\n"
-"U kunt kiezen uit 'gedéactiveerd', 'geen timeout' of tussen 1-60 minuten."
+"U kunt kiezen uit 'uitgeschakeld', 'geen timeout' of tussen 1-60 minuten."
 
 msgid "Configure if and how service type icons will be shown in the channel selection list (left alignment only available in single line mode)."
 msgstr ""
@@ -2108,7 +2108,7 @@ msgid "Configure if service picons will be shown in the channel selection list."
 msgstr ""
 "Indien geactiveerd, dan worden de picons weergegeven in de zenderlijst.\n"
 "\n"
-"Picons zijn zenderlogo's zoals bekend van TV. Deze moet u eerst te downloaden via menu - applicaties - groene toets - picons. Daar staan picons in diverse formaten."
+"Picons zijn zenderlogo's zoals bekend van TV. U moet deze eerst downloaden via Menu > Applicaties > groene toets > Picons. Daar vindt u picons in diverse formaten."
 
 msgid "Configure if the HDMI EDID checking should be bypassed as this might solve issue with some TVs."
 msgstr "Configureer of de HDMI EDID controle overgeslagen mag worden omdat dit mogelijk problemen kan oplossen met sommige TV's."
@@ -2384,7 +2384,7 @@ msgstr ""
 "U kunt hier een waarde kiezen tussen 10 - 100Mb/sec. De standaardwaarde is 20 Mb."
 
 msgid "Configure the speed of the fan"
-msgstr "Met deze optie stelt u traploos de snelheid van de ventilator in"
+msgstr "Met deze optie stelt u traploos de snelheid van de ventilator in."
 
 msgid "Configure the subtitle delay when timing information is not available."
 msgstr ""
@@ -2460,14 +2460,14 @@ msgid "Configure whether multi channel sound tracks should be downmixed to stere
 msgstr "Indien geactiveerd stelt u in of zenders met meerdere geluidskanalen, of deze kanalen omgezet moeten worden naar stereo."
 
 msgid "Configure whether or not a rotor position will be displayed on the infobar"
-msgstr "Indien geactiveerd, dan wordt de positie van de schotel aangegeven op de informatiebalk"
+msgstr "Indien geactiveerd, dan wordt de positie van de schotel aangegeven op de informatiebalk."
 
 msgid "Configure whether or not an icon should be shown when your motorized dish is moving."
 msgstr "Indien geactiveerd, dan is de activiteit van de DiSEqCmotor zichtbaar."
 
 msgid "Configure which access level to use for the configuration menu. Expert level gives access to all items."
 msgstr ""
-"Met deze optie stelt u het toegangsniveau in van het het instellingsmenu van uw ontvanger. Dit is ingevoerd om de normale gebruiker te verschonen van allerhande lastige instellingen.\n"
+"Met deze optie stelt u het toegangsniveau voor het instellingenmenu van uw ontvanger in. Zo worden minder ervaren gebruikers niet geconfronteerd met ingewikkelde instellingen.\n"
 "\n"
 "U kunt kiezen uit normaal, geavanceerd of de expertmodus."
 
@@ -2520,7 +2520,7 @@ msgid "Connect"
 msgstr "Verbinden"
 
 msgid "Connect to a wireless network"
-msgstr "Verbind met een draadloos netwerk"
+msgstr "Maak verbinding met een draadloos netwerk"
 
 msgid "Connected satellites"
 msgstr "Verbonden satellieten"
@@ -2568,7 +2568,7 @@ msgid "Cook Islands"
 msgstr "Cook eilanden"
 
 msgid "Copy"
-msgstr "Kopieër"
+msgstr "Kopieer"
 
 msgid "Copy to bouquets"
 msgstr "Kopieer naar bouquetten"
@@ -2586,7 +2586,7 @@ msgid "Could not find installed channel list."
 msgstr "Geen geïnstalleerde zenderlijst gevonden."
 
 msgid "Could not find suitable media - Please remove some downloaded images or insert a media (e.g. USB stick) with sufficiant free space and try again!"
-msgstr "Kon geen geschikt medium vinden - Verwijder aub enkele gedownloade images of plaats een medium (USB stick) met meer vrije ruimte en probeer het nogmaals!"
+msgstr "Geen geschikt medium gevonden. Verwijder enkele gedownloade images of plaats een medium (bijvoorbeeld een USB-stick) met voldoende vrije ruimte en probeer het opnieuw."
 
 msgid "Could not load medium! No disc inserted?"
 msgstr "Kon het medium niet laden! Is er geen schijf geplaatst?"
@@ -2618,7 +2618,7 @@ msgid "Create DVD-ISO"
 msgstr "DVD-ISO maken"
 
 msgid "Create a separate bouquet for radio services. When disabled, radio services are included in the TV bouquet."
-msgstr "Maak een apart bouquet aan voor radiodiensten. Als deze optie is uitgeschakeld, worden de radiodiensten opgenomen in het tv-bouquet."
+msgstr "Maak een afzonderlijk bouquet voor radiozenders. Als deze optie is uitgeschakeld, worden radiozenders opgenomen in het tv-bouquet."
 
 msgid "Create directory"
 msgstr "Map aanmaken"
@@ -2675,7 +2675,7 @@ msgid "Current mode: %s \n"
 msgstr "Huidige modus: %s \n"
 
 msgid "Current password incorrect"
-msgstr "Huidig wachtwoord incorrect"
+msgstr "Het huidige wachtwoord is onjuist"
 
 msgid "Current rotor position: "
 msgstr "Huidige positie van de rotor: "
@@ -2771,7 +2771,7 @@ msgid "DVB CI Delay"
 msgstr "DVB CI vertraging"
 
 msgid "DVB Subtitles PID & lang"
-msgstr "DVD ondertitels PID & lang"
+msgstr "DVB-ondertitels PID en taal"
 
 msgid "DVB driver version: "
 msgstr "DVB driver versie: "
@@ -2819,13 +2819,13 @@ msgid "DVDToolbox"
 msgstr "DVD gereedschap"
 
 msgid "Dai 12 anni in su"
-msgstr "Dai 12 anni in su"
+msgstr "Vanaf 12 jaar"
 
 msgid "Dai 14 anni in su"
-msgstr "Dai 14 anni in su"
+msgstr "Vanaf 14 jaar"
 
 msgid "Dai 18 anni in su"
-msgstr "Dai 18 anni in su"
+msgstr "Vanaf 18 jaar"
 
 msgid "Danish"
 msgstr "Deens"
@@ -2868,10 +2868,10 @@ msgstr "Standaard kanalen scanner"
 
 #, python-format
 msgid "Default duration: %d mins"
-msgstr "Standaard tijdsduur: %d min"
+msgstr "Standaard tijdsduur: %d min."
 
 msgid "Default movie location"
-msgstr "Standaard opname-locatie"
+msgstr "Standaard opname-locatie."
 
 msgid "Default timer type"
 msgstr "Standaard type timer"
@@ -2908,19 +2908,19 @@ msgid "Delay after enable voltage before switch command"
 msgstr "De vertraging na 'power on' maar voor het schakelcommando"
 
 msgid "Delay after final continuous tone change"
-msgstr "Vertraging na de laatste definitieve toon wisseling"
+msgstr "Vertraging na de laatste definitieve toon wisseling."
 
 msgid "Delay after last diseqc command"
 msgstr "De vertraging na het laatste DiSEqC commando"
 
 msgid "Delay after last voltage change"
-msgstr "Vertraag na de laatste spanningswijziging"
+msgstr "Vertraag na de laatste spanningswijziging."
 
 msgid "Delay after motor stop command"
 msgstr "De vertraging nadat de motor gestopt is."
 
 msgid "Delay after set voltage before measure motor power"
-msgstr "De vertraging nadat de spanning ingesteld is voordat de motorspanning gemeten is"
+msgstr "De vertraging nadat de spanning ingesteld is voordat de motorspanning gemeten is."
 
 msgid "Delay after toneburst"
 msgstr "De vertraging na de 'toneburst'."
@@ -3022,10 +3022,10 @@ msgid "Descramble sending http streams"
 msgstr "Decodeer verzonden http streams"
 
 msgid "Descramble service via streamrelay port"
-msgstr "Decodeer zender via streamrelay-poort"
+msgstr "Decodeer zender via streamrelay-poort."
 
 msgid "Descramble service via streamrelay url"
-msgstr "Decodeer de zenders via de streamrelay URL"
+msgstr "Decodeer de zenders via de streamrelay URL."
 
 msgid "Description"
 msgstr "Beschrijving"
@@ -3047,13 +3047,13 @@ msgid "Detect box%s via network"
 msgstr "Detecteer de box%s via LAN"
 
 msgid "Detect other boxes before standby"
-msgstr "Detecteer andere hardware voordat deze naar stand-by gaat"
+msgstr "Detecteer andere ontvangers voordat de ontvanger naar stand-by gaat"
 
 msgid "Detected NIMs:"
 msgstr "Gedetecteerde tuners:"
 
 msgid "Detected storage devices:"
-msgstr "Gedetecteerde harde schijf:"
+msgstr "Gedetecteerde opslagapparaten:"
 
 msgid "Device name:"
 msgstr "Apparaatnaam:"
@@ -3119,7 +3119,7 @@ msgid "Disable"
 msgstr "Uit"
 
 msgid "Disable FCC during recordings"
-msgstr "Déactiveer FCC tijdens opnames"
+msgstr "Schakel FCC uit tijdens opnames"
 
 msgid "Disable Picture in Picture"
 msgstr "Picture In Picture uitschakelen"
@@ -3143,7 +3143,7 @@ msgid "Disable timer"
 msgstr "Timer uitschakelen"
 
 msgid "Disabled"
-msgstr "Gedéactiveerd"
+msgstr "Uitgeschakeld"
 
 msgid "Disk space to reserve for recordings (in GB)"
 msgstr "Te reserveren schijfruimte voor opnames (in GB)"
@@ -3188,16 +3188,16 @@ msgid "Djibouti"
 msgstr "Djibouti"
 
 msgid "Do a cable service scan now"
-msgstr "Voer nu een provider gerelateerde kabelscan uit"
+msgstr "Voer nu een provider gerelateerde kabelscan uit."
 
 msgid "Do a fast service scan now"
-msgstr "Voer een provider gerelateerde FastScan uit"
+msgstr "Voer een provider gerelateerde FastScan uit."
 
 msgid "Do a manual service scan now"
-msgstr "Voer een handmatig ingevoerde zenderscan uit"
+msgstr "Voer een handmatig ingevoerde zenderscan uit."
 
 msgid "Do an automatic service scan now"
-msgstr "Voer nu een volledige automatische zenderscan uit"
+msgstr "Voer nu een volledige automatische zenderscan uit."
 
 msgid "Do center DVB subs on this service"
 msgstr "Centreer de DVB ondertitels voor deze zender"
@@ -3317,7 +3317,7 @@ msgstr "Wilt u de overscan wizard sluiten?"
 msgid "Do you want to reboot your receiver?"
 msgstr "Wilt u de ontvanger opnieuw opstarten?"
 
-msgid "Do you want to remove all the crash logfiles?"
+msgid "Do you want to remove all the crash logfiles"
 msgstr "Wilt u alle crash logs verwijderen?"
 
 msgid "Do you want to remove the package:\n"
@@ -3333,7 +3333,7 @@ msgid "Do you want to select a different skin?"
 msgstr "Wilt u een andere skin instellen?"
 
 msgid "Do you want to update the package:\n"
-msgstr "Wilt u dit pakket bijwerken:\n"
+msgstr "Wilt u het volgende pakket bijwerken:\n"
 
 #, python-format
 msgid "Do you want to update your receiver to %s?"
@@ -3349,7 +3349,7 @@ msgid "Dominican Republic"
 msgstr "Dominicaanse republiek"
 
 msgid "Don't save and stop timeshift"
-msgstr "Stop de timeshift zonder deze op te slaan"
+msgstr "Stop de timeshift zonder deze op te slaan."
 
 msgid "Don't show default"
 msgstr "Toon geen standaard"
@@ -3402,10 +3402,10 @@ msgid "Downloading Image"
 msgstr "Het image wordt gedownload"
 
 msgid "Downloading a new packet list. Please wait..."
-msgstr "Applicatie informatie ophalen. Een ogenblik aub..."
+msgstr "Nieuwe pakketlijst downloaden. Een ogenblik geduld..."
 
 msgid "Downloading plugin information. Please wait..."
-msgstr "Applicatie informatie ophalen. Een ogenblik aub..."
+msgstr "Applicatie informatie ophalen. Een ogenblik alstublieft..."
 
 msgid "Downmix"
 msgstr "Downmix"
@@ -3597,7 +3597,7 @@ msgid "Enable bouquet edit"
 msgstr "Activeer het bewerken van een bouquet"
 
 msgid "Enable bouquet selection in multi-EPG"
-msgstr "Indien geactiveerd, dan wordt het bouquet selectiemenu weergegeven in de multi-EPG"
+msgstr "Indien geactiveerd, dan wordt het bouquet selectiemenu weergegeven in de multi-EPG."
 
 msgid "Enable fallback remote receiver"
 msgstr "Activeer de 'Fallback tuner'"
@@ -3649,7 +3649,7 @@ msgstr "Schakel timer conflict detectie in"
 
 msgid "Enable to display all true/false, yes/no, on/off and enable/disable set up options as a graphical switch."
 msgstr ""
-"Activeer de weergave van alle opties als waar/onwaar, ja/nee, aan/uit en activeer/déactiveer met een grafisch schakelaar.\n"
+"Geef alle opties voor waar/onwaar, ja/nee, aan/uit en inschakelen/uitschakelen weer als grafische schakelaars.\n"
 "\n"
 "Rood is uiteraard 'uit' en groen is 'aan'."
 
@@ -3920,7 +3920,7 @@ msgid "Exit editor"
 msgstr "Editor afsluiten"
 
 msgid "Exit input device selection."
-msgstr "Beëindig invoerapparaatselectie."
+msgstr "Beëindig invoerapparaatselectie"
 
 msgid "Exit media player?"
 msgstr "Mediaspeler afsluiten?"
@@ -3941,7 +3941,7 @@ msgid "Exit network wizard"
 msgstr "Verlaat netwerkwizard"
 
 msgid "Exit the wizard"
-msgstr "Wizard afsluiten"
+msgstr "Wizard afsluiten."
 
 msgid "Expand"
 msgstr "Uitvouwen"
@@ -4105,22 +4105,22 @@ msgid "Fallback remote receiver"
 msgstr "Fallback externe tuner"
 
 msgid "Fallback remote receiver IP"
-msgstr "IPadres van de Fallback tuner"
+msgstr "IP-adres van de fallback-tuner"
 
 msgid "Fallback remote receiver Port"
-msgstr "Ingave van de poort van de Fallback tuner"
+msgstr "Poort van de fallback-tuner"
 
 msgid "Fallback remote receiver URL"
 msgstr "URL (http) van de Fallback ontvanger"
 
 msgid "Fallback remote receiver for ATSC"
-msgstr "Fallback tuner t.b.v. ATSC"
+msgstr "Fallback-tuner voor ATSC"
 
 msgid "Fallback remote receiver for DVB-C"
-msgstr "Fallback tuner t.b.v. DVB-C"
+msgstr "Fallback-tuner voor DVB-C"
 
 msgid "Fallback remote receiver for DVB-T"
-msgstr "Fallback tuner t.b.v. DVB-T"
+msgstr "Fallback-tuner voor DVB-T"
 
 msgid "Fallback remote receiver setup"
 msgstr "Instellen van de Fallback tuner"
@@ -4177,7 +4177,7 @@ msgid "FastScan"
 msgstr "FastScan"
 
 msgid "FastScan may rename existing services and prevent them from being updated by a regular scan. FastScan updates still work. Disabling this option will not restore the original names or regular scan updates. To restore them, scan the services again with 'Clear before scan' set to 'Yes'."
-msgstr "FastScan kan bestaande services een andere naam geven, waardoor deze niet meer door een reguliere scan kunnen worden bijgewerkt. FastScan-updates werken nog steeds. Als je deze optie uitschakelt, worden de oorspronkelijke namen of de updates via de reguliere scan niet hersteld. Om deze te herstellen, moet je de services opnieuw scannen met de optie ‘Wissen vóór scan’ ingesteld op ‘Ja’."
+msgstr "FastScan kan bestaande zenders hernoemen en ervoor zorgen dat deze niet meer door een gewone scan worden bijgewerkt. FastScan-updates blijven wel werken. Als u deze optie uitschakelt, worden de oorspronkelijke namen en updates via een gewone scan niet hersteld. Voer de zenderscan opnieuw uit met 'Voor het zoeken alle zenders wissen' ingesteld op 'Ja' om dit te herstellen."
 
 msgid "Fastscan"
 msgstr "FastScan"
@@ -4246,7 +4246,7 @@ msgid "Flashing Image"
 msgstr "Het image wordt geflasht"
 
 msgid "Flashing image successful"
-msgstr "Het flashen van de image is gelukt"
+msgstr "Het flashen van de image is gelukt."
 
 #, python-format
 msgid ""
@@ -4269,7 +4269,7 @@ msgid "For this box, the network connection can also be used for detection."
 msgstr "Voor deze box kan de netwerkverbinding ook worden gebruikt voor detectie."
 
 msgid "For universal LNBs, leave set to 'yes'. Select 'no' only for special setups requiring a fixed 14V supply without the 22kHz tone."
-msgstr "Voor universele LNB's laat u de instelling op ‘ja’ staan. Kies alleen voor ‘nee’ bij speciale opstellingen waarbij een vaste 14V-voeding zonder de 22 kHz-toon vereist is."
+msgstr "Laat deze optie op 'ja' staan voor universele LNB's. Selecteer alleen 'nee' bij speciale installaties die een vaste 14V-voeding zonder 22kHz-toon vereisen."
 
 msgid "Force legacy signal stats"
 msgstr "Forceer oude signaal Statistieken"
@@ -4404,7 +4404,7 @@ msgid "Gambia"
 msgstr "Gambia"
 
 msgid "Gateway"
-msgstr "Gateway"
+msgstr "Gateway:"
 
 msgid "General"
 msgstr "Algemeen"
@@ -4635,10 +4635,10 @@ msgid "Hard disk"
 msgstr "Harde schijf"
 
 msgid "Hard disk setup"
-msgstr "Instellingen m.b.t. de harde schijf"
+msgstr "Instellingen m.b.t. de harde schijf."
 
 msgid "Hard disk standby after"
-msgstr "De harde schijf gaat in rust na .. sec / min"
+msgstr "De harde schijf gaat in rust na .. sec / min."
 
 msgid "Harddisk"
 msgstr "Harde schijf"
@@ -4764,7 +4764,7 @@ msgid "How many minutes do you want to record?"
 msgstr "Hoeveel minuten wilt u opnemen?"
 
 msgid "How to release the hardware decoder when switching to software descrambling. 'Quick' releases immediately (faster zapping). 'Normal' performs clean shutdown first (more stable on some boxes). 'Aggressive' resets the HW-descrambler slots and also bypasses the in-process CSA-ALT cache."
-msgstr "Methode om de hardware decoder te laten ‘releasen’ bij het overschakelen naar softwarematig decoderen. 'Quick' releases direct (sneller zappen). 'Normaal' voert eerst een ‘nette shutdown’ uit (stabieler op sommige boxen)."
+msgstr "Methode om de hardwaredecoder vrij te geven bij het overschakelen naar softwarematige decodering. 'Snel' geeft de decoder onmiddellijk vrij (sneller zappen). 'Normaal' voert eerst een nette afsluiting uit (stabieler op sommige ontvangers). 'Agressief' reset de slots van de hardwaredescrambler en omzeilt ook de CSA-ALT-cache in het proces."
 
 msgid "Http(s) stream start delay"
 msgstr "Opstart vertraging voor streams"
@@ -4782,7 +4782,7 @@ msgid "I"
 msgstr "I"
 
 msgid "I do not want to perform any service scans"
-msgstr "Ik wil verder geen (aanvullende) zenderscan uitvoeren"
+msgstr "Ik wil verder geen (aanvullende) zenderscan uitvoeren."
 
 msgid "IDLE"
 msgstr "INACTIEF"
@@ -4900,7 +4900,7 @@ msgid "Ignore conflict"
 msgstr "Conflict negeren"
 
 msgid "Ignore services on satellites that are not configured in the tuner settings."
-msgstr "Negeer diensten op satellieten die niet zijn geconfigureerd in de tunerinstellingen."
+msgstr "Negeer zenders op satellieten die niet in de tunerinstellingen zijn geconfigureerd."
 
 msgid "Image View On"
 msgstr "‘Image View On’"
@@ -4917,7 +4917,7 @@ msgid "Image: "
 msgstr "Image: "
 
 msgid "Import channels and/or EPG from remote receiver URL also when the receiver is getting out of standby"
-msgstr "Indien geactiveerd, dan importeert u ook de zenders en/of de EPG vanaf de externe ontvanger als deze uit stand-by komt"
+msgstr "Indien geactiveerd, dan importeert u ook de zenders en/of de EPG vanaf de externe ontvanger als deze uit stand-by komt."
 
 msgid "Import channels and/or EPG from remote receiver URL when receiver is booted"
 msgstr ""
@@ -5098,7 +5098,7 @@ msgid "Initialize Multiboot"
 msgstr "Activeer Multiboot"
 
 msgid "Initializing storage device..."
-msgstr "Opslagapparaat initialiseren..."
+msgstr "Opslagapparaat initialiseren"
 
 msgid "Input"
 msgstr "Invoer"
@@ -5179,7 +5179,7 @@ msgid "Internet (ntp)"
 msgstr "Internet (ntp)"
 
 msgid "Interval between keys when repeating:"
-msgstr "Tijd tussen toetsherhaling:"
+msgstr "Tijd tussen toetsherhaling"
 
 #, python-format
 msgid "Invalid directory selected: %s"
@@ -5334,7 +5334,7 @@ msgid "Key Events"
 msgstr "Toetsaanslagen"
 
 msgid "Keyboard"
-msgstr "Toetsenbord"
+msgstr "Toetsenbord..."
 
 msgid "Keyboard Input Actions"
 msgstr "Toetsenbord ingang actie(s)"
@@ -5343,7 +5343,7 @@ msgid "Keyboard data entry"
 msgstr "Toetsenbordingave"
 
 msgid "Keyboard map"
-msgstr "Toetsenbordlayout"
+msgstr "Toetsenbordlayout."
 
 msgid "Keyboard setup"
 msgstr "Toetsenbordinstelling"
@@ -5572,10 +5572,10 @@ msgid "Long key press"
 msgstr "Lange toetsdruk"
 
 msgid "Long press delay threshold"
-msgstr "Drempelwaarde voor vertraging bij lang indrukken"
+msgstr "Drempel voor de vertraging bij lang indrukken"
 
 msgid "Long press: "
-msgstr "Lange toetsdruk "
+msgstr "Lange toetsdruk"
 
 msgid "Longitude"
 msgstr "Lengtegraad"
@@ -5587,7 +5587,7 @@ msgid "Looking for active transponders in the terrestrial network. Please wait..
 msgstr "Er wordt geprobeerd gebruikte transponders te zoeken op het DVB-T netwerk. Een ogenblik aub..."
 
 msgid "Loop through from"
-msgstr "Doorgelust vanaf"
+msgstr "Doorgelust vanaf..."
 
 msgid "Lower case"
 msgstr "Kleine letters"
@@ -5632,10 +5632,10 @@ msgid "Main menu"
 msgstr "Hoofdmenu"
 
 msgid "Maintain old EPG data for"
-msgstr "De oude EPG data bewaren gedurende ... minuten"
+msgstr "De oude EPG data bewaren gedurende ... minuten."
 
 msgid "Make it possible to manually initiate the channels import and/or EPG via the extension menu"
-msgstr "Indien geactiveerd, dan krijgt u de mogelijkheid om handmatig de import van zenders en/of EPG via het applicatie-menu (blauwe toets) uit te voeren"
+msgstr "Indien geactiveerd, dan krijgt u de mogelijkheid om handmatig de import van zenders en/of EPG via het applicatie-menu (blauwe toets) uit te voeren."
 
 msgid "Make this mark an 'in' point"
 msgstr "Markeer dit als 'in' punt"
@@ -5732,7 +5732,7 @@ msgid "Maximum time to wait for the first descrambling key (CW) before starting 
 msgstr "Maximale wacht tijd op het eerste control word (CW) voordat de decoder wordt gestart. 'Uitgeschakeld' start de decoder direct zonder te wachten."
 
 msgid "Maybe the reason that recording is currently running. Please stop the recording before trying to configure the positioner."
-msgstr "Mogelijk oorzaak is een lopende opname. Stop de opname aub. voordat u de rotor instelt."
+msgstr "Mogelijk wordt dit veroorzaakt door een lopende opname. Stop de opname voordat u de rotor instelt."
 
 msgid "Mayotte"
 msgstr "Mayotte"
@@ -5946,7 +5946,7 @@ msgid "Move up a line"
 msgstr "Ga één regel naar boven"
 
 msgid "Move up a screen"
-msgstr "Ga één scherm naar boven"
+msgstr "Ga één scherm naar boven."
 
 msgid "Move up in bouquet list"
 msgstr "Verplaats omhoog in de boeketlijst"
@@ -6267,10 +6267,10 @@ msgid "No standby"
 msgstr "Geen stand-by"
 
 msgid "No stream clients"
-msgstr "Er zijn geen streamende clients"
+msgstr "Er zijn geen streamende clients."
 
 msgid "No tags are set on these movies."
-msgstr "Geen markeringen geplaatst op deze opnames."
+msgstr "Geen markeringen geplaatst op deze opnames"
 
 msgid "No timeout"
 msgstr "Geen timeout"
@@ -6289,7 +6289,7 @@ msgstr ""
 "Controleer uw tunerinstellingen alvorens zenders te zoeken."
 
 msgid "No updates available"
-msgstr "Geen updates beschikbaar"
+msgstr "Geen updates beschikbaar."
 
 msgid "No updates available. Please try again later."
 msgstr "Geen update beschikbaar. Probeer het later nogmaals."
@@ -6319,7 +6319,7 @@ msgstr ""
 "Controleer of er een compatibel WLAN apparaat is geplaatst of activeer uw lokale netwerkinterface."
 
 msgid "No, I do not want to install plugins"
-msgstr "Ik wil geen extra plugins installeren"
+msgstr "Ik wil geen extra plugins installeren."
 
 msgid "No, but restart from begin"
 msgstr "Nee, maar start opnieuw"
@@ -6421,37 +6421,37 @@ msgid "Number of channels shown in channel selection list"
 msgstr "Aantal weer te geven zenders in de zenderlijst"
 
 msgid "Number of repeating text on display."
-msgstr "Het aantal herhaalde teksten op het display."
+msgstr "Het aantal herhaalde teksten op het display"
 
 msgid "Number or SMS style data entry"
 msgstr "Cijfer of SMS-stijl invoer"
 
 msgid "Numberbuttons Seek"
-msgstr "Zoelen met nummertoetsen"
+msgstr "Zoeken met cijfertoetsen"
 
 msgid "Numberbuttons Zap"
-msgstr "Zappen met nummertoetsen"
+msgstr "Zappen met cijfertoetsen"
 
 msgid "Numberzap"
-msgstr "Zappen via zendernummer"
+msgstr "Zappen met cijfertoetsen"
 
 msgid "Numberzap or seek backward big step"
-msgstr "Zappen via zendernumnmer of grote stap terug"
+msgstr "Zappen met cijfertoetsen of een grote stap terugspoelen"
 
 msgid "Numberzap or seek backward medium step"
-msgstr "Zappen via zendernumnmer of stap terug"
+msgstr "Zappen met cijfertoetsen of een middelgrote stap terugspoelen"
 
 msgid "Numberzap or seek backward small step"
-msgstr "Zappen via zendernumnmer of kleine stap terug"
+msgstr "Zappen met cijfertoetsen of een kleine stap terugspoelen"
 
 msgid "Numberzap or seek forward big step"
-msgstr "Zappen via zendernumnmer of grote stap voorwaards"
+msgstr "Zappen met cijfertoetsen of een grote stap vooruitspoelen"
 
 msgid "Numberzap or seek forward medium step"
-msgstr "Zappen via zendernumnmer of stap voorwaards"
+msgstr "Zappen met cijfertoetsen of een middelgrote stap vooruitspoelen"
 
 msgid "Numberzap or seek forward small step"
-msgstr "Zappen via zendernumnmer of kleine stap voorwaards"
+msgstr "Zappen met cijfertoetsen of een kleine stap vooruitspoelen"
 
 msgid "Numberzap or zap to previous service"
 msgstr "Numberzap of zap naar vorig kanaal"
@@ -6505,7 +6505,7 @@ msgid "On end of movie (as menu)"
 msgstr "Aan het einde van de film (conform menu)"
 
 msgid "On valid ONIDs, ignore frequency sub network part"
-msgstr "Indien geactiveerd, dan wordt het frequentie sub-netwerk deel op correcte ONID's genegeerd"
+msgstr "Indien geactiveerd, dan wordt het frequentie sub-netwerk deel op correcte ONID's genegeerd."
 
 msgid "One"
 msgstr "Een"
@@ -6691,7 +6691,7 @@ msgid "Package list update"
 msgstr "Pakketlijst vernieuwen"
 
 msgid "Package manager"
-msgstr "Pakket beheerder"
+msgstr "Pakketbeheer"
 
 msgid "Packages to update"
 msgstr "Te vernieuwen pakketten"
@@ -6770,7 +6770,7 @@ msgid "Pending restart"
 msgstr "Wacht op herstart"
 
 msgid "Per Tutti"
-msgstr "Per Tutti"
+msgstr "Voor iedereen"
 
 msgid "Percentage left"
 msgstr "Percentage links"
@@ -6782,7 +6782,7 @@ msgid "Permanently delete all recordings in the trash can?"
 msgstr "Alle bestanden in de prullenbak nu permanent verwijderen?"
 
 msgid "Permanently remove all deleted items"
-msgstr "Prullenbak permanent leegmaken"
+msgstr "Prullenbak leegmaken?"
 
 msgid "Persian"
 msgstr "Perzisch"
@@ -6837,7 +6837,7 @@ msgid "Play DVDs"
 msgstr "DVD's afspelen"
 
 msgid "Play archive"
-msgstr "Terugkijken"
+msgstr "Archief afspelen"
 
 msgid "Play as Picture in Picture"
 msgstr "Speel deze zender af in het PIP venster"
@@ -6885,13 +6885,13 @@ msgid "Play service with streamrelay"
 msgstr "Speel de zender met streamrelay af"
 
 msgid "Play service without streamrelay"
-msgstr "Speel de zender af zonder streamrelay"
+msgstr "Speel de zender af zonder streamrelay."
 
 msgid "Please add titles to the compilation."
-msgstr "Voeg aub titels toe aan de compilatie."
+msgstr "Voeg aub titels toe aan de compilatie"
 
 msgid "Please change recording endtime"
-msgstr "Wijzig de opname-eindtijd aub"
+msgstr "Wijzig de opname-eindtijd aub."
 
 msgid "Please choose an extension..."
 msgstr "Kies een plugin aub..."
@@ -6933,10 +6933,10 @@ msgid "Please enter filename (empty = use current date)"
 msgstr "Voer een bestandsnaam in (leeg= huidige datum)"
 
 msgid "Please enter name of the new directory"
-msgstr "Voer de naam van de nieuwe map in aub"
+msgstr "Voer de naam van de nieuwe map in aub."
 
 msgid "Please enter new description:"
-msgstr "Voer aub de nieuwe omschrijving in:"
+msgstr "Voer aub de nieuwe omschrijving in"
 
 msgid "Please enter new name:"
 msgstr "Geef aub een nieuwe naam in:"
@@ -6948,7 +6948,7 @@ msgid "Please enter the new PIN code"
 msgstr "Voer de nieuwe PIN code in"
 
 msgid "Please enter the old PIN code"
-msgstr "Toets de oude pincode in aub"
+msgstr "Toets de oude pincode in aub."
 
 msgid "Please follow the instructions on the TV"
 msgstr "Volg nu de instructies op uw TV"
@@ -6978,7 +6978,7 @@ msgid "Please select a subservice..."
 msgstr "Selecteer een subzender..."
 
 msgid "Please select medium to be scanned"
-msgstr "Selecteer het te scannen medium"
+msgstr "Selecteer het te scannen medium..."
 
 msgid "Please select tag to filter..."
 msgstr "Selecteer markering om te filteren..."
@@ -7029,25 +7029,25 @@ msgstr ""
 "Bevestig uw keuze met Ok."
 
 msgid "Please set up tuner D"
-msgstr "Stel aub Tuner D in"
+msgstr "Instellingen voor Tuner D."
 
 msgid "Please set up tuner E"
-msgstr "Stel aub Tuner E in"
+msgstr "Instellingen voor Tuner E."
 
 msgid "Please set up tuner F"
-msgstr "Stel aub Tuner F in"
+msgstr "Instellingen voor Tuner F."
 
 msgid "Please set up tuner G"
-msgstr "Stel aub Tuner G in"
+msgstr "Instellingen voor Tuner G."
 
 msgid "Please set up tuner H"
-msgstr "Stel aub Tuner H in"
+msgstr "Instellingen voor Tuner H."
 
 msgid "Please set up tuner I"
-msgstr "Stel aub Tuner I in"
+msgstr "Instellingen voor Tuner I."
 
 msgid "Please set up tuner J"
-msgstr "Stel aub Tuner J in"
+msgstr "Instellingen voor Tuner J."
 
 msgid "Please set up tuner Q"
 msgstr "Stel aub Tuner Q in"
@@ -7268,13 +7268,13 @@ msgid "Preferred tuner for recordings"
 msgstr "Voorkeurstuner voor opnames"
 
 msgid "Preparing... Please wait"
-msgstr "Voorbereiden... Een ogenblik geduld aub"
+msgstr "Voorbereiden... Een ogenblik geduld aub."
 
 msgid "Preschool"
 msgstr "Peuters"
 
 msgid "Press '0' to toggle PiP mode"
-msgstr "Druk '0' om tussen de PIP modes te schakelen"
+msgstr "Druk '0' om tussen de PIP modes te schakelen."
 
 msgid "Press 'OK' for attach function."
 msgstr "Druk op Ok om de functie toe te kennen aan de gekozen toets."
@@ -7323,7 +7323,7 @@ msgid "Press OK to keep the currently selected %s skin."
 msgstr "Druk op Ok om de huidige skin, %s, te behouden."
 
 msgid "Press OK to scan"
-msgstr "Druk Ok om te zoeken"
+msgstr "Druk Ok om te zoeken."
 
 msgid "Press OK to select a group of satellites to configure in one block."
 msgstr "Druk Ok om een aantal satellieten in één blok te kunnen configureren."
@@ -7657,10 +7657,10 @@ msgid "Refresh rate"
 msgstr "Herhaalfrequentie"
 
 msgid "Refresh rate selection."
-msgstr "Herhalingsfrequentie."
+msgstr "Herhalingsfrequentie"
 
 msgid "Refusing to move to the same directory"
-msgstr "Verplaatsen naar dezelfde doelmap wordt niet geaccepteerd"
+msgstr "Verplaatsen naar dezelfde doelmap wordt niet geaccepteerd."
 
 msgid "Regard deep standby as standby"
 msgstr "Beschouw de diepe stand-by als normale stand-by"
@@ -7672,7 +7672,7 @@ msgid "Relative"
 msgstr "Relatief"
 
 msgid "Reload"
-msgstr "Herladen"
+msgstr "Opnieuw laden"
 
 msgid "Reload blacklists"
 msgstr "Herlaadt blacklist"
@@ -7681,7 +7681,7 @@ msgid "Reload services/bouquets list"
 msgstr "Herlaad de zender/bouquetlijst"
 
 msgid "Reloading bouquets and services..."
-msgstr "Bouquetten en zenders opnieuw inladen..."
+msgstr "Bouquetten en zenders opnieuw inladen"
 
 msgid "Remember last service in PiP"
 msgstr "Onthoudt de laatst gekozen zender in PIP"
@@ -7696,10 +7696,10 @@ msgid "Remote control type"
 msgstr "Type afstandsbediening"
 
 msgid "Remote control type setup"
-msgstr "Hiermee stelt u het type afstandsbediening in"
+msgstr "Hiermee stelt u het type afstandsbediening in."
 
 msgid "Removal has completed."
-msgstr "Het installeren of verwijderen is voltooid."
+msgstr "Het verwijderen is voltooid."
 
 msgid "Remove"
 msgstr "Verwijderen"
@@ -7762,7 +7762,7 @@ msgid "Remove terrestrial services"
 msgstr "Verwijder DVB-T kanalen"
 
 msgid "Remove the services on scanned transponders before re-adding services?"
-msgstr "Voor het scannen alle huidige zenders van de transponder verwijderen?"
+msgstr "Indien geactiveerd, dan worden voor het scannen alle huidige zenders verwijderd."
 
 msgid "Remove this logfile"
 msgstr "Verwijder dit logbestand"
@@ -7825,7 +7825,7 @@ msgid "Require authentication for http streams"
 msgstr "Authentificatie voor http streams noodzakelijk"
 
 msgid "Required medium type:"
-msgstr "Benodigd medium type:"
+msgstr "Benodigd medium type"
 
 msgid "Rereading partition table"
 msgstr "Lees de partitietabel opnieuw"
@@ -8129,7 +8129,7 @@ msgid "Save all changed settings and exit"
 msgstr "Sla alle wijzigingen op en stop"
 
 msgid "Save and activate the currently selected skin"
-msgstr "Sla de huidige gekozen op en activeer deze"
+msgstr "Sla de huidige gekozen op en activeer deze."
 
 msgid "Save and exit"
 msgstr "Opslaan en beëindigen"
@@ -8201,8 +8201,8 @@ msgstr "Zoek tevens op SR"
 #, python-format
 msgid "Scan completed, %d channel found."
 msgid_plural "Scan completed, %d channels found."
-msgstr[0] "Zoeken voltooid, %d zender gevonden."
-msgstr[1] "Zoeken voltooid, %d zenders gevonden."
+msgstr[0] "Zoeken voltooid, %d zender gevonden"
+msgstr[1] "Zoeken voltooid, %d zenders gevonden"
 
 msgid "Scan failed!"
 msgstr "Zoeken mislukt!"
@@ -8279,7 +8279,7 @@ msgid "Second cable of motorized LNB"
 msgstr "Tweede kabel van een draaibare LNB"
 
 msgid "Secondary DNS"
-msgstr "Secundaire DNS"
+msgstr "Secundaire DNS:"
 
 msgid "Seek"
 msgstr "Skip (in opnames)"
@@ -8309,22 +8309,22 @@ msgid "Select 'FBC SCR' if this tuner will connect to a SCR (Unicable/JESS) devi
 msgstr "Kies voor 'Unicable' als de tuner gebruikt maakt van een SRC (Unicable / Jess) apparaat. In elk ander geval kies voor 'FBC automatisch'."
 
 msgid "Select 'Yes' when you want to configure this tuner for ATSC"
-msgstr "Selecteer 'Ja' indien u deze tuner voor ATSC wilt configureren"
+msgstr "Selecteer 'Ja' indien u deze tuner voor ATSC wilt configureren."
 
 msgid "Select 'Yes' when you want to configure this tuner for DVB-C"
-msgstr "Selecteer 'Ja' indien u deze tuner voor DVB-C wilt configureren"
+msgstr "Selecteer 'Ja' indien u deze tuner voor DVB-C wilt configureren."
 
 msgid "Select 'Yes' when you want to configure this tuner for DVB-S"
-msgstr "Selecteer 'Ja' indien u deze tuner voor DVB-S wilt configureren"
+msgstr "Selecteer 'Ja' indien u deze tuner voor DVB-S wilt configureren."
 
 msgid "Select 'Yes' when you want to configure this tuner for DVB-T"
-msgstr "Selecteer 'Ja' indien u deze tuner voor DVB-T wilt configureren"
+msgstr "Selecteer 'Ja' indien u deze tuner voor DVB-T wilt configureren."
 
 msgid "Select 'band' if using a 'universal' LNB, otherwise consult your LNB spec sheet."
-msgstr "Kies 'band' indien u een 'universele' LNB gebruikt, of raadpleeg anders de specificaties van uw LNB."
+msgstr "Kies 'band' indien u een 'universele' LNB gebruikt, of raadpleeg anders de specificaties van uw LNB. "
 
 msgid "Select 'enabled' if this tuner has a signal cable connected, otherwise select 'nothing connected'."
-msgstr "Kies 'geactiveerd' indien er een signaalkabel aangesloten is. In het andere geval kies dan voor 'niets aangesloten'."
+msgstr "Kies 'geactiveerd' indien er een signaalkabel aangesloten is. In het andere geval kies dan voor 'niets aangesloten'. "
 
 msgid "Select 'polarisation' if using a 'universal' LNB, otherwise consult your LNB spec sheet."
 msgstr "Kies 'polarisatie' indien u een 'universele' LNB gebruikt, of anders raadpleeg de specificatie van uw LNB."
@@ -8336,7 +8336,7 @@ msgid "Select 'yes' if this tuner is connected to the SCR device through another
 msgstr "Kies 'ja' als deze tuner is doorgelust vanaf een andere tuner naar een Unicable apparaat. Anders kiest u voor 'nee'."
 
 msgid "Select 'yes' to choose what bands or step sizes will be scanned."
-msgstr "Kies 'ja' om te kiezen welke banden of stapgroottes gescand worden."
+msgstr "Kies 'ja' om te kiezen welke banden of stapgroottes gescand worden. "
 
 #, python-format
 msgid "Select 'yes' to include %s multiplexes in your search."
@@ -8354,7 +8354,7 @@ msgid "Select 'yes' to only send the DiSEqC command when changing from one satel
 msgstr "Selecteer ‘ja’ om enkel een DiSEqC signaal te versturen bij het wisselen van satelliet, of kies voor ‘nee’ om het DiSEqC commando te versturen bij iedere keer dat u zapt."
 
 msgid "Select Audio"
-msgstr "Selecteer audio"
+msgstr "Audio selecteren"
 
 msgid "Select CAId"
 msgstr "Selecteer CAId"
@@ -8366,7 +8366,7 @@ msgid "Select Channel"
 msgstr "Kies de zender"
 
 msgid "Select Fast DiSEqC if your aerial system supports this. If you are unsure select 'no'."
-msgstr "Kies voor snelle DiSEqC indien uw systeem dit ondersteunt. Bij twijfel déactiveer deze optie."
+msgstr "Kies voor snelle DiSEqC als uw systeem dit ondersteunt. Kies bij twijfel 'nee'."
 
 msgid "Select HDD"
 msgstr "Kies harde schijf"
@@ -8512,7 +8512,7 @@ msgid "Select target folder"
 msgstr "Kies de doelmap"
 
 msgid "Select the FastScan provider."
-msgstr "Kies uw FastScan aanbieder."
+msgstr "Selecteer de FastScan-aanbieder."
 
 msgid "Select the User Band channel to be assigned to this tuner. This is an index into the table of frequencies the SCR switch or SCR LNB uses to pass the requested transponder to the tuner."
 msgstr "Selecteer het User Band kanaal dat aan deze tuner wordt toegewezen. Dit is een index voor de frequentietabel die de SCR-switch of SCR LNB gebruikt om de gevraagde transponder toe te kennen aan de tuner."
@@ -8587,7 +8587,7 @@ msgid "Select the tuner that this loopthrough depends on."
 msgstr "Selecteer de tuner waar deze doorlus van afhankelijk is."
 
 msgid "Select the tuner to use for FastScan."
-msgstr "Bepaal met welke tuner u een zenderscan wenst uit te voeren."
+msgstr "Selecteer de tuner die u voor FastScan wilt gebruiken."
 
 msgid "Select the tuner to which the signal cable of the SCR device is connected."
 msgstr "Kies de tuner die verbonden is met het betreffende Unicable apparaat."
@@ -8608,7 +8608,7 @@ msgid "Select whether your SCR device is externally powered."
 msgstr "Kies of uw SCR apparaat is voorzien van een externe voeding."
 
 msgid "Select which satellite to scan."
-msgstr "Kies de satellieten om te scannen."
+msgstr "Kies de satellieten om te scannen"
 
 msgid "Select which transponder to scan."
 msgstr "Kies welke transponder u wilt scannen."
@@ -8771,7 +8771,7 @@ msgstr "Zenders"
 
 #, python-format
 msgid "Set %s as default?"
-msgstr "%s als standaard definieren?"
+msgstr "%s als standaard instellen?"
 
 msgid "Set CI assignment for detection of available services."
 msgstr "Kies CI toekenning om de beschikbare zenders te detecteren."
@@ -8792,7 +8792,7 @@ msgid "Set all the settings back as they were"
 msgstr "Herstel alle eerdere wijzigingen"
 
 msgid "Set alternative fallback tuners for DVB-T/C or ATSC"
-msgstr "Indien geactiveerd, dan kunt u alternatieve Fallback tuners ingeven t.b.v. DVB-T/C or ATSC ontvangst"
+msgstr "Indien geactiveerd, dan kunt u alternatieve Fallback tuners ingeven t.b.v. DVB-T/C or ATSC ontvangst."
 
 msgid "Set as startup service"
 msgstr "Kanaal kiezen bij opstarten"
@@ -8840,13 +8840,13 @@ msgid "Set startup service"
 msgstr "Kies als opstartzender"
 
 msgid "Set the User ID of the OpenWebif from your fallback receiver"
-msgstr "Voer het gebruikers ID van de OpenWebif van de Fallback tuner in"
+msgstr "Stel de gebruikers-ID van OpenWebif op uw fallback-ontvanger in."
 
 msgid "Set the password of the OpenWebif from your fallback receiver"
-msgstr "Stel het wachtwoord van de OpenWebif van de Fallback tuner in"
+msgstr "Stel het wachtwoord van OpenWebif op uw fallback-ontvanger in."
 
 msgid "Set the port of the OpenWebif from your fallback receiver"
-msgstr "Stel de poort van de OpenWebif van de Fallback tuner in"
+msgstr "Stel de poort van OpenWebif op uw fallback-ontvanger in."
 
 msgid "Set the type of the progress indication in the channel selection screen (right alignment only available in single line mode)."
 msgstr ""
@@ -8894,7 +8894,7 @@ msgid "Setup menu"
 msgstr "Instellingen menu"
 
 msgid "Setup mode"
-msgstr "Toegangsniveau instellen"
+msgstr "Toegangsniveau instellen."
 
 msgid "Setup your positioner"
 msgstr "Instellen rotor"
@@ -8924,7 +8924,7 @@ msgid "Show"
 msgstr "Toon menu-item"
 
 msgid "Show All Services"
-msgstr "Toon de zenderlijst"
+msgstr "Alle zenders weergeven"
 
 msgid "Show Audioselection"
 msgstr "Toon de audioselectie"
@@ -8936,13 +8936,13 @@ msgid "Show EIT now/next in infobar"
 msgstr "Toon EIT nu/straks in de informatiebalk"
 
 msgid "Show EPG for current channel..."
-msgstr "Toon de EPG van de huidige zender..."
+msgstr "Toon de EPG van de huidige zender"
 
 msgid "Show EPG..."
 msgstr "Toon de EPG..."
 
 msgid "Show Favorites"
-msgstr "Toon de favorietenlijsten"
+msgstr "Favorieten weergeven"
 
 msgid "Show InfoBar"
 msgstr "Toon de informatiebalk"
@@ -8951,10 +8951,10 @@ msgid "Show PiP"
 msgstr "Toon de PIP"
 
 msgid "Show Providers"
-msgstr "Toon de films"
+msgstr "Aanbieders weergeven"
 
 msgid "Show Satellites"
-msgstr "Toon de lijst van satellieten"
+msgstr "Satellieten weergeven"
 
 msgid "Show True/False as graphical switch"
 msgstr "Toon 'waar/niet waar' als grafische schakelaar"
@@ -8984,7 +8984,7 @@ msgid "Show bouquet selection menu"
 msgstr "Bouquet selectiemenu weergeven"
 
 msgid "Show busy indicator when the system is busy."
-msgstr "Indien geactiveerd, dan wordt er zolang er activiteiten plaats vinden een animatie getoond."
+msgstr "Indien geactiveerd, dan wordt er zolang er activiteiten plaats vinden een animatie getoond. "
 
 msgid "Show channel numbers in channel selection"
 msgstr "Toon de kanaalnummers in de zenderlijst"
@@ -9080,10 +9080,10 @@ msgid "Show multi channel EPG"
 msgstr "Toon de meerkanaals EPG"
 
 msgid "Show notification when import channels and/or EPG from remote receiver URL did not complete"
-msgstr "Indien geactiveerd, dan wordt er een melding weergegeven indien de import van zenders en/of EPG vanaf de externe ontvanger niet (compleet) gelukt is"
+msgstr "Indien geactiveerd, dan wordt er een melding weergegeven indien de import van zenders en/of EPG vanaf de externe ontvanger niet (compleet) gelukt is."
 
 msgid "Show notification when import channels and/or EPG from remote receiver URL is completed"
-msgstr "Indien geactiveerd, dan wordt er een melding weergegeven indien de import van zenders en/of EPG vanaf de externe ontvanger geslaagd is"
+msgstr "Indien geactiveerd, dan wordt er een melding weergegeven indien de import van zenders en/of EPG vanaf de externe ontvanger geslaagd is."
 
 msgid "Show notification when import channels was not successful"
 msgstr "Toon een melding indien de import niet geslaagd is"
@@ -9257,7 +9257,7 @@ msgid "Simple"
 msgstr "Standaardgebruiker"
 
 msgid "Simple second infobar"
-msgstr "Toon de basis informatiebalk"
+msgstr "Eenvoudige tweede informatiebalk"
 
 msgid "Simple titleset (compatibility for legacy players)"
 msgstr "Eenvoudige titelset (compatibel met gewone spelers)"
@@ -9411,7 +9411,7 @@ msgid "Sort A-Z"
 msgstr "Sorteer A-Z"
 
 msgid "Sort by"
-msgstr "Sorteren op"
+msgstr "Sorteren op..."
 
 msgid "Sort list to default and exit?"
 msgstr "Sorteer de lijst conform de standaard en stop?"
@@ -9432,7 +9432,7 @@ msgid "Sort plugins list to default?"
 msgstr "Sorteer de plugins in de standaard volgorde?"
 
 msgid "Sort rating"
-msgstr "Sorteer op waardering"
+msgstr "Sorteren op beoordeling"
 
 msgid "Sort time"
 msgstr "Sorteertijd"
@@ -9480,7 +9480,7 @@ msgid "Specify if you want to set the blocktimes separately by weekday"
 msgstr "Specificeer hoe u de week-bloktijden per dag wilt instellen"
 
 msgid "Specify the end time to ignore the shutdown timer when the receiver is in standby mode"
-msgstr "Specificeer de eind tijd wanneer de uitschakeltimer genegeerd moet worden wanneer de ontvanger in stand-by is"
+msgstr "Specificeer de eind tijd wanneer de uitschakeltimer genegeerd moet worden wanneer de ontvanger in stand-by is."
 
 msgid "Specify the end time until the inactivity sleeptimer should be ignored"
 msgstr "Selecteer het eind tijdstip vanaf wanneer de sleeptimer moet worden genegeerd"
@@ -9492,7 +9492,7 @@ msgid "Specify the extra start time when the inactivity sleeptimer should be ign
 msgstr "Bepaal het tijdstip vanaf welk moment de 'inactiviteitsleeptimer' genegeerd moet worden"
 
 msgid "Specify the start time to ignore the shutdown timer when the receiver is in standby mode"
-msgstr "Bepaal het tijdstip vanaf welk moment de uitschakeltimer genegeerd moet worden, wanneer de ontvanger in stand-by is"
+msgstr "Bepaal het tijdstip vanaf welk moment de uitschakeltimer genegeerd moet worden, wanneer de ontvanger in stand-by is."
 
 msgid "Specify the start time when the inactivity sleeptimer should be ignored"
 msgstr "Bepaal het tijdstip vanaf welk moment de 'inactiviteitsleeptimer' genegeerd moet worden"
@@ -9569,7 +9569,7 @@ msgid "Start instant recording"
 msgstr "Start een directe opname"
 
 msgid "Start of the time interval during which events must begin to be displayed. If the filter is active, use keys 1 and 4 to adjust the start time, and key 0 to save."
-msgstr "Het begin van het tijdsinterval waarin gebeurtenissen moeten worden weergegeven. Als het filter actief is, gebruik dan de toetsen 1 en 4 om de starttijd aan te passen en toets 0 om op te slaan."
+msgstr "Begin van het tijdsinterval waarin programma's moeten beginnen om te worden weergegeven. Gebruik, als het filter actief is, de toetsen 1 en 4 om de begintijd aan te passen en toets 0 om op te slaan."
 
 msgid "Start offline decode"
 msgstr "Start achteraf decoderen"
@@ -9665,7 +9665,7 @@ msgid "Stop live TV service"
 msgstr "Beëindig de weergave van de huidige zender"
 
 msgid "Stop play TV"
-msgstr "Stop met TV kijken"
+msgstr "Stop met TV kijken."
 
 msgid "Stop playing this movie?"
 msgstr "Stop afspelen van deze opname?"
@@ -9725,7 +9725,7 @@ msgid "Stream"
 msgstr "Stream"
 
 msgid "Stream Relay delay"
-msgstr "Streamrelay vertraging"
+msgstr "Streamrelay vertraging."
 
 msgid "Stream Type"
 msgstr "Type van de stream"
@@ -9737,10 +9737,10 @@ msgid "Stream request"
 msgstr "Stream verzoek"
 
 msgid "Stream-tv"
-msgstr "Stream"
+msgstr "TV-streaming"
 
 msgid "Streaming"
-msgstr "Stream"
+msgstr "Streamen"
 
 msgid "Streaming clients info"
 msgstr "Streamende clients informatie"
@@ -9818,7 +9818,7 @@ msgid "Successfully changed password for root user"
 msgstr "Het aanpassen van het wachtwoord voor gebruiker root is gelukt"
 
 msgid "Successfully cleared password for root user"
-msgstr "Het verwijderen van het wachtwoord voor gebruiker root is gelukt"
+msgstr "Het verwijderen van het wachtwoord voor gebruiker root is gelukt."
 
 msgid "Sudan"
 msgstr "Soedan"
@@ -9996,7 +9996,7 @@ msgstr "TIMESHIFT"
 msgid "TRANSLATOR_INFO"
 msgstr ""
 "Deze Nederlandse vertaling wordt u aangeboden door het OpenPLi team.\n"
-"De laatste aanpassingen in deze vertaling zijn gedaan op 31 December 2026.\n"
+"De laatste aanpassingen in deze vertaling zijn gedaan op 19 December 2024.\n"
 "Voor aanvullende vertalingen of opmerkingen stuurt u een mail naar translators@openpli.org."
 
 msgid "TS file is too large for ISO9660 level 1!"
@@ -10051,7 +10051,7 @@ msgid "Temperature and fan control"
 msgstr "Temperatuur- en ventilatorcontrole"
 
 msgid "Terrestrial"
-msgstr "Terrestrial"
+msgstr "Terrestrisch"
 
 msgid "Test DiSEqC settings"
 msgstr "Test DiSEqC instellingen"
@@ -10175,7 +10175,7 @@ msgid "The number of steps to change the volume on the device the keys are forwa
 msgstr "Het aantal stappen waarmee het volume wijzigt op het apparaat waarnaar de toetsen worden doorgestuurd."
 
 msgid "The order and grouping of the help information list can be controlled using MENU>Setup>User Interface>Settings>Sort order for help screen or pressing long help"
-msgstr "De volgorde en indeling van de hulp-informatielijst kan gewijzigd worden via MENU - Instellen - Gebruikersinterface -Instellen - Sorteervolgorde voor het hulpscherm"
+msgstr "De volgorde en groepering van de hulplijst kunt u instellen via MENU > Instellingen > Gebruikersinterface > Instellingen > Sorteervolgorde hulpscherm, of door lang op Help te drukken."
 
 msgid ""
 "The overscan wizard has been completed.\n"
@@ -10256,10 +10256,10 @@ msgid "The timer file (timers.xml) is corrupt and could not be loaded."
 msgstr "Het timer bestand (timer.xml) is beschadigd en kan niet worden geladen."
 
 msgid "The user interface of the receiver will now restart to select the selected skin"
-msgstr "De gebruikersinterface op de receiver wordt herstart om de nieuwe skin te activeren"
+msgstr "De gebruikersinterface op de receiver wordt herstart om de nieuwe skin te activeren."
 
 msgid "The user interface of your receiver is restarting"
-msgstr "De gebruikersomgeving van uw ontvanger wordt herstart"
+msgstr "De gebruikersomgeving van uw ontvanger wordt herstart."
 
 msgid "The user interface of your receiver is restarting in debug mode"
 msgstr "De gebruikersomgeving van uw ontvanger wordt in debug modus herstart"
@@ -10280,7 +10280,7 @@ msgid "There are no saved playlists to delete!"
 msgstr "Er zijn geen opgeslagen afspeellijsten te verwijderen!"
 
 msgid "There are no saved playlists to load!"
-msgstr "Er zijn geen opgeslagen afspeellijsten te downloaden!"
+msgstr "Er zijn geen opgeslagen afspeellijsten om te laden!"
 
 msgid "There is no signal to lock on !"
 msgstr "Er is geen signaal om te locken !"
@@ -10299,7 +10299,7 @@ msgid "This allows you to change the font size relative to skin size, so 1 incre
 msgstr "Hiermee kun je de fontgrootte ten opzichte van de skin-grootte wijzigen, dus +1 verhoogt met één punt en -1 verlaagt met één puntgrootte etc."
 
 msgid "This bouquet is protected by a parental control PIN"
-msgstr "Dit bouquet is beschermd met een pincode t.b.v. het kinderslot"
+msgstr "Dit bouquet is beschermd met een pincode t.b.v. het kinderslot."
 
 msgid "This can be useful when using the CI(+) module. After the end of the recording, the service will be automatically stopped."
 msgstr "Dit kan praktisch zijn bij het gebruik van de CI(+) module. Na het einde van de opname stopt de zender automatisch."
@@ -10396,10 +10396,10 @@ msgid "This option allows you to enable or disable the 12 bit color mode"
 msgstr "Met deze optie kunt u de 12 bits kleurmode in of uitschakelen"
 
 msgid "This option allows you to force the HDR10 modes for UHD"
-msgstr "Deze optie maakt het mogelijk om de HDR10 mode voor UHD in te stellen"
+msgstr "Deze optie maakt het mogelijk om de HDR10 mode voor UHD in te stellen."
 
 msgid "This option allows you to force the HLG modes for UHD"
-msgstr "Deze optie maakt het mogelijk om de HLG mode voor UHD in te stellen"
+msgstr "Deze optie maakt het mogelijk om de HLG mode voor UHD in te stellen."
 
 msgid "This option allows you to hide and sort menu entries. When selecting user you can change order and hide menu items via the blue button. With the user defined hidden the blue button is not shown in the menus"
 msgstr "Deze optie maakt het mogelijk om menu items te verbergen of te sorteren. Indien u kiest voor 'door gebruiker bepaald' kunt u de volgorde wijzigen en items verbergen na het drukken van de blauwe toets. Indien u kiest voor 'verborgen door de gebruiker' dan is de blauwe toets niet zichtbaar en kunt u uiteraard niets wijzigen."
@@ -10420,7 +10420,7 @@ msgid "This option allows you to switch audio to bluetooth speakers."
 msgstr "Met deze optie kunt u de audio omschakelen naar de bluetooth-luidsprekers."
 
 msgid "This option allows you to view the old and new settings side by side."
-msgstr "Deze optie biedt de mogelijkheid om de oude en nieuwe settings te vergelijken."
+msgstr "Deze optie biedt de mogelijkheid om de oude en nieuwe settings te vergelijken"
 
 msgid "This option can be useful for long HDMI cables."
 msgstr "Deze optie is vooral praktisch voor lange HDMI kabels omdat door het gebruik van de HDMI pre-emphasis storingen verminderd worden door aanpassingen in het signaal."
@@ -10450,7 +10450,7 @@ msgid "This option sets the scaler sharpness, used when stretching picture from 
 msgstr "Met deze optie stelt u de schaalscherpte in die gebruikt wordt bij het omzetten van 4:3 naar 16:9."
 
 msgid "This option sets the surpression of false digital contours, that are the result of a limited number of discrete values."
-msgstr "Deze optie onderdrukt foute digitale contouren die a.g.v. het beperkte aantal discrete waardes ontstaan."
+msgstr "Deze optie onderdrukt foute digitale contouren die als gevolg van het beperkte aantal discrete waardes ontstaan."
 
 msgid "This option sets up the picture sharpness, used when the picture is being upscaled."
 msgstr "Deze optie regelt de beeldscherpte die gebruikt wordt als het beeld opgeschaald wordt."
@@ -10466,7 +10466,7 @@ msgid "This setting allows the tuner configuration to be a duplication of how an
 msgstr "Deze optie staat toe dat een tunerconfiguratie gedupliceerd wordt zoals een andere tuner eerder geconfigureerd is."
 
 msgid "This setting allows you to increase or decrease the number of key repeats required to trigger a long press on the remote control or keyboard."
-msgstr "Met deze instelling kunt u het aantal toetsherhalingen verhogen of verlagen dat nodig is om een langdurige druk op de afstandsbediening of het toetsenbord te activeren."
+msgstr "Met deze instelling kunt u het aantal toetsherhalingen verhogen of verlagen dat nodig is om een lange druk op de afstandsbediening of het toetsenbord te registreren."
 
 msgid "This setting depends on your cable provider and location. If you don't know the correct setting refer to the menu in the official cable receiver, or get it from your cable provider, or seek help via internet forum."
 msgstr "Deze optie hangt van uw kabelprovider en locatie af. Indien u de juiste waardes niet weet check dan het configuratiescherm van de originele kabelontvanger, raadpleeg de info van de betreffende provider of zoek hulp via het internetforum."
@@ -10606,7 +10606,7 @@ msgid "Timer selection"
 msgstr "Timerselectie"
 
 msgid "Timer selection..."
-msgstr "Timerselectie..."
+msgstr "Timerselectie"
 
 msgid "Timer type"
 msgstr "Timer type"
@@ -10818,7 +10818,7 @@ msgid "Tuner live values"
 msgstr "Tuner live waardes"
 
 msgid "Tuner not available."
-msgstr "Tuner niet beschikbaar."
+msgstr "Tuner niet beschikbaar"
 
 msgid "Tuner setting values"
 msgstr "Tuner settingswaardes"
@@ -10902,7 +10902,7 @@ msgid "URL of fallback remote receiver"
 msgstr "URL van de fallback ontvanger"
 
 msgid "URL of remote receiver for imports"
-msgstr "URL van de externe ontvanger voor importering"
+msgstr "Indien u hier kiest voor IPadres, dan voert u in de regels hieronder de URL in zoals in het onderstaande voorbeeld aangegeven wordt. Het volstaat om enkel het IPadres in te voeren zonder http:// of poortnummer. Deze worden standaard toegevoegd zodat het eindresultaat er bijvoorbeeld zo uit zal zien. http://192.168.100.202:8001"
 
 msgid "USALS automatically moves a motorised dish to the correct satellite based on the coordinates entered by the user. Without USALS each satellite will need to be setup and saved individually."
 msgstr "USALS verplaatst de automatische schotel naar de juiste satelliet gebaseerd op de door de gebruiker ingevoerde coordinaten. Zonder USALS zal iedere satelliet separaat ingegeven en opgeslagen moeten worden."
@@ -10923,7 +10923,7 @@ msgid "Ukrainian"
 msgstr "Oekraïens"
 
 msgid "Unable to backup settings as the AutoBackup plugin is missing, do you want to continue?"
-msgstr "Onmogelijk om de instellingen te backuppen a.g.v. het ontbreken van de AutoBackup plugin. Wilt u doorgaan?"
+msgstr "De instellingen kunnen niet worden geback-upt omdat de AutoBackup-plug-in ontbreekt. Wilt u doorgaan?"
 
 msgid "Unable to change password for root user"
 msgstr "Wijzigen van het wachtwoord voor gebruiker root niet gelukt"
@@ -10935,7 +10935,7 @@ msgid "Unable to complete - Kexec Multiboot files missing!"
 msgstr "Kan niet worden voltooid - Kexec Multiboot-bestanden ontbreken!"
 
 msgid "Unable to create the required directories on the media (e.g. USB stick or Harddisk) - Please verify media and try again!"
-msgstr "Niet mogelijk om de benodigde map(pen) op het medium (b.v. USB stick of harde schijf) aan te maken. Controleer het medium en probeer het nogmaals!"
+msgstr "Niet mogelijk om de benodigde map(pen) op het medium (b.v. USB stick of harde schijf) aan te maken. Controleer het medium en probeer het nogmaals."
 
 msgid ""
 "Unattended update in progress\n"
@@ -10947,7 +10947,7 @@ msgstr ""
 "Dit kan een paar minuten in beslag nemen."
 
 msgid "Uncover dashed flickering line for this service"
-msgstr "Déactiveer de optie 'verberg de stippellijn' voor dit kanaal"
+msgstr "Schakel de optie 'stippellijn verbergen' voor deze zender uit"
 
 msgid "Undefined"
 msgstr "Ongedefinieerd"
@@ -10998,7 +10998,7 @@ msgid "Unknown image"
 msgstr "Onbekende image"
 
 msgid "Unmark service as dedicated 3D service"
-msgstr "Déselecteer deze zender als 3D zender"
+msgstr "Déselecteer deze zender als 3D zender."
 
 msgid "Unmount"
 msgstr "Ontkoppel"
@@ -11043,7 +11043,7 @@ msgid "Update failed. Your receiver does not have a working internet connection.
 msgstr "Update mislukt. Uw ontvanger heeft geen actieve internetaansluiting."
 
 msgid "Update has completed."
-msgstr "Installatie is gereed."
+msgstr "Het bijwerken is voltooid."
 
 msgid "Updating"
 msgstr "Bezig met update"
@@ -11150,13 +11150,13 @@ msgid "Use streamrelay whitelist file"
 msgstr "Gebruik het streamrelay whitelist-bestand"
 
 msgid "Use the HD channel list provided by FastScan."
-msgstr "Gebruik de HD-zenderlijst van FastScan."
+msgstr "De HD-zenderlijst gebruiken die door FastScan wordt aangeboden."
 
 msgid "Use the alternative screen"
 msgstr "Gebruik het alternatieve scherm"
 
 msgid "Use the channel numbering provided by FastScan, including gaps. When disabled, channels are numbered consecutively without gaps."
-msgstr "Gebruik de door FastScan opgegeven kanaalnummering, inclusief tussenruimtes. Wanneer deze optie is uitgeschakeld, worden de kanalen zonder tussenruimtes opeenvolgend genummerd."
+msgstr "De zendernummering van FastScan gebruiken, inclusief eventuele nummergaten. Als deze optie is uitgeschakeld, worden zenders opeenvolgend genummerd zonder nummergaten."
 
 msgid "Use the network wizard to configure selected network adapter"
 msgstr "Gebruik de netwerkwizard om de geselecteerde netwerkadapter te configureren"
@@ -11173,7 +11173,7 @@ msgstr ""
 "Bevestig uw keuze met Blauw of Ok."
 
 msgid "Use the wizard to set up basic features"
-msgstr "Start de wizard voor de basisinstellingen"
+msgstr "Start de wizard voor de basisinstellingen."
 
 msgid "Use these input device settings?"
 msgstr "Instellingen voor dit apparaat gebruiken?"
@@ -11261,7 +11261,7 @@ msgid "VOL-"
 msgstr "VOL-"
 
 msgid "Valid ONID/TSID look at www.lyngsat.com..."
-msgstr "Bekijk de correcte ONID/TSID op www.lyngsat.com..."
+msgstr "Bekijk de correcte ONID/TSID op www.lyngsat.com"
 
 msgid "Vanuatu"
 msgstr "Vanuatu"
@@ -11288,10 +11288,10 @@ msgid "Video enhancement preview"
 msgstr "Videoverbetering preview"
 
 msgid "Video enhancement settings"
-msgstr "Videoverbeteringsinstellingen"
+msgstr "Videoverbeteringsinstellingen..."
 
 msgid "Video enhancement setup"
-msgstr "Videoverbeteringsinstelling"
+msgstr "Videoverbeteringsinstelling..."
 
 msgid ""
 "Video input selection\n"
@@ -11340,7 +11340,7 @@ msgid "Viet Nam"
 msgstr "Vietnam"
 
 msgid "View Rass interactive..."
-msgstr "RDS Interactive weergeven"
+msgstr "Rass Interactive weergeven"
 
 msgid "View photos..."
 msgstr "Bekijk foto's..."
@@ -11364,7 +11364,7 @@ msgid "Virtual KeyBoard Functions"
 msgstr "Virtueel toetsenbord functies"
 
 msgid "Virtual KeyBoard Text:"
-msgstr "Virtueel toetsenbord tekst:"
+msgstr "Virtueel toetsenbord tekst"
 
 msgid "Virtual Keyboard Actions"
 msgstr "Virtueel toetsenbord actie(s)"
@@ -11412,7 +11412,7 @@ msgid "WWW"
 msgstr "WWW"
 
 msgid "Waiting"
-msgstr "Wachten"
+msgstr "Wacht..."
 
 msgid "Waiting for mount"
 msgstr "Wachten op de mount"
@@ -11557,13 +11557,13 @@ msgstr ""
 "Maak uw keuze en volg de aanwijzingen op het scherm."
 
 msgid "When enabled a simplified version from the second infobar is shown. This can also be toggled instantly by holding the OK button when the second infobar is visible. When we have on the OK button the channellist that it will be long exit. The infobar will shortly disappear and then shown in the other mode."
-msgstr "Indien geactiveerd. dan wordt een vereenvoudigde versie van de 2e informatiebalk getoond. Dit kan ook direct worden omgeschakeld door OK ingedrukt te houden terwijl de 2e informatiebalk zichtbaar is. De informatiebalk verdwijnt dan even en wordt dan in de alternatieve modus getoond."
+msgstr "Als deze optie is ingeschakeld, wordt een vereenvoudigde versie van de tweede informatiebalk weergegeven. U kunt deze ook direct omschakelen door de OK-knop ingedrukt te houden terwijl de tweede informatiebalk zichtbaar is. Als de zenderlijst geopend is, kunt u deze met een lange druk op OK afsluiten. De informatiebalk verdwijnt kort en verschijnt daarna in de andere modus."
 
 msgid "When enabled enigma2 will load unlinked userbouquets. This means that userbouquets that are available, but not included in the bouquets.tv or bouquets.radio files, will still be loaded. This allows you for example to keep your own user bouquet while installed settings are updated"
 msgstr "Indien geactiveerd, dan zal Enigma de niet gelinkte zenderbouquetten laden. Dit houdt in, dat aanwezige gebruikerslijsten die niet aanwezig zijn in bouquets.tv of bouquets.radio alsnog geladen worden. Hiermee kunt u uw eigen wijzigingen in de zenderlijst behouden ondanks een mogelijke update van deze lijst. "
 
 msgid "When enabled extra information is shown on the infobar. This can also be toggled instantly by holding the OK button when the inforbar is not visible. When we have on the OK button the channellist that it will be long exit."
-msgstr "Indien geactiveerd, dan, wordt er extra informatie weergegeven op de informatiebalk. Dit kan ook direct worden ingeschakeld door OK ingedrukt te houden wanneer de infobalk niet zichtbaar is."
+msgstr "Als deze optie is ingeschakeld, wordt extra informatie op de informatiebalk weergegeven. U kunt dit ook direct omschakelen door OK ingedrukt te houden wanneer de informatiebalk niet zichtbaar is. Als de zenderlijst geopend is, kunt u deze met een lange druk op OK afsluiten."
 
 msgid "When enabled the Picture in Picture window can be closed with 'exit' button."
 msgstr ""
@@ -11587,37 +11587,37 @@ msgid "When enabled the set top box is able to wakeup on LAN"
 msgstr "Indien geactiveerd, dan is het mogelijk om de 'Wake On Lan functie' te gebruiken. Hiermee kunt u via het netwerk contact maken met de ontvanger waarna deze zal starten vanuit 'deep sleep'."
 
 msgid "When enabled the timer from the fallback receiver is imported"
-msgstr "Indien geactiveerd, dan worden ook de timers van de externe tuner geïmporteerd"
+msgstr "Indien geactiveerd, dan worden ook de timers van de externe tuner geïmporteerd."
 
 msgid "When enabled then when you select a new channel in the channel selection the channel selection will not close. It will only close when you select the current playing service. This is a kind of preview mode"
-msgstr "Indien geactiveerd, dan zal, indien u een keuze gemaakt heeft, het selectievenster niet sluiten maar een voorvertoning van de betreffende zender laten zien. Met tweemaal 'Ok' sluit het selectievenster weer"
+msgstr "Indien geactiveerd, dan zal, indien u een keuze gemaakt heeft, het selectievenster niet sluiten maar een voorvertoning van de betreffende zender laten zien. Met tweemaal 'Ok' sluit het selectievenster weer."
 
 msgid "When enabled timers are created on the fallback received by default"
-msgstr "Indien geactiveerd, dan is de timer van de fallback tuner de standaardtimer"
+msgstr "Als deze optie is ingeschakeld, worden timers standaard op de fallback-ontvanger aangemaakt."
 
 msgid "When enabled you can control the volume with the arrow buttons instead of getting the channel selection list"
 msgstr "Indien geactiveerd, dan kunt u het volume bedienen met de pijltjestoetsen, i.p.v. dat u hiermee de zenderlijst opent."
 
 msgid "When enabled you can customize the OpenWebIf settings for the fallback receiver"
-msgstr "Indien geactiveerd, dan kunt u de instellingen van de Fallback tuner aanpassen in de Webinterface"
+msgstr "Indien geactiveerd, dan kunt u de instellingen van de Fallback tuner aanpassen in de Webinterface."
 
 msgid "When enabled you can instantly toggle with long OK or when the channellist appears with long OK it will be long exit list via the OK button, the infobar toggle is then transfered to exit button between two different second infobars and two different standard infobars when the skin does support this feature"
-msgstr "Als deze functie is ingeschakeld, kun je direct schakelen door de OK-knop lang ingedrukt te houden, of wanneer de zenderlijst verschijnt, kun je door de OK-knop lang ingedrukt te houden de lijst sluiten via de OK-knop; de schakelfunctie van de infobalk wordt dan overgezet naar de sluitknop tussen twee verschillende tweede infobalken en twee verschillende standaard infobalken, mits de skin deze functie ondersteunt"
+msgstr "Als deze optie is ingeschakeld, kunt u met lang indrukken van OK direct wisselen. Wanneer de zenderlijst wordt geopend, kunt u met lang indrukken van OK de lijst verlaten. De wisselfunctie van de informatiebalk wordt dan toegewezen aan de Exit-toets, waarmee u kunt wisselen tussen twee verschillende uitgebreide informatiebalken en twee standaardinformatie balken, als de skin deze functie ondersteunt."
 
 msgid "When enabled you can specify a timeframe to ignore the shutdown timer when the receiver is in standby mode"
-msgstr "Indien geactiveerd dan kan een tijdsruimte worden gespecificeerd waarbinnen de uitschakel timer wordt genegeerd wanneer de ontvanger al in stand-by staat"
+msgstr "Indien geactiveerd dan kan een tijdsruimte worden gespecificeerd waarbinnen de uitschakel timer wordt genegeerd wanneer de ontvanger al in stand-by staat."
 
 msgid "When enabled you can specify a timeframe when the inactivity sleeptimer is ignored. Not the detection is disabled during this timeframe but the inactivity timeout is disabled"
-msgstr "U kunt een periode opgeven waarin de inactiviteits sleeptimer wordt genegeerd. De detectie wordt niet uitgeschakeld maar de inactiviteits timeout wordt uitgeschakeld"
+msgstr "U kunt een periode opgeven waarin de inactiviteits sleeptimer wordt genegeerd. De detectie wordt niet uitgeschakeld maar de inactiviteits timeout wordt uitgeschakeld."
 
 msgid "When enabled you can specify an extra timeframe when the inactivity sleeptimer is ignored. Not the detection is disabled during this timeframe but the inactivity timeout is disabled"
-msgstr "U kunt een periode opgeven waarin de inactiviteits sleeptimer wordt genegeerd. De detectie wordt niet uitgeschakeld maar de inactiviteits timeout wordt uitgeschakeld"
+msgstr "U kunt een periode opgeven waarin de inactiviteits sleeptimer wordt genegeerd. De detectie wordt niet uitgeschakeld maar de inactiviteits timeout wordt uitgeschakeld."
 
 msgid "When enabled you can zap channels with the CH+/-, B+/-, P+/- buttons instead of opening the channel selection list."
 msgstr "Indien geactiveerd, dan kan er gezapt worden met de CH +/-, B +/-, P +/- knoppen in plaats van het openen zenderkeuze lijst."
 
 msgid "When enabled you get the channel selection list via the OK button, the infobar toggle is then transfered to exit button"
-msgstr "Indien geactiveerd, dan opent u de zenderlijst met de 'Ok' toets. De informatiebalk opent u vervolgens met de toets 'exit'"
+msgstr "Indien geactiveerd, dan opent u de zenderlijst met de 'Ok' toets. De informatiebalk opent u vervolgens met de toets 'exit'."
 
 msgid "When enabled, AIT data will be included in http streams. This allows a client receiver to use HbbTV."
 msgstr "Indien geactiveerd, dan zal de AIT data worden toegevoegd aan de http streams. Hiermee kan een cliënt-ontvanger HbbTV gebruiken."
@@ -11731,7 +11731,7 @@ msgid "When enabled, teletext subtitles will be displayed at their original posi
 msgstr "Indien geactiveerd, dan worden teletext ondertitels op hun oorspronkelijk locatie weergegeven."
 
 msgid "When enabled, the VCR scart option will be shown on the main menu"
-msgstr "Indien geactiveerd, dan zullen de VCR scartopties weergegeven worden in het hoofdmenu"
+msgstr "Indien geactiveerd, dan zullen de VCR scartopties weergegeven worden in het hoofdmenu."
 
 msgid "When enabled, the channel selection list will be hidden while listening to a radio channel. When disabled, the option 'Auto play last service in radio mode' is available."
 msgstr "Indien geactiveerd, dan zal de zenderlijst verborgen worden tijdens het luisteren naar een radiozender. Wanneer deze optie uitgeschakeld is, dan is de optie 'Speel de laatste zender automatisch af' in de radiomodus' beschikbaar."
@@ -11809,7 +11809,7 @@ msgstr ""
 "N.B. Dit is een relatieve waarde gegenereerd door de betreffende tuner. Vergelijken tussen verschillende type tuners is vaak niet zinvol."
 
 msgid "When switching the filter, the selected EPG sorting is preserved."
-msgstr "Bij het wisselen van filter blijft de geselecteerde EPG-sorteervolgorde behouden."
+msgstr "Bij het wijzigen van het filter blijft de geselecteerde sortering van de EPG behouden."
 
 msgid "When the content has an aspect ratio of 16:9, choose whether to scale/stretch the picture."
 msgstr ""
@@ -12120,7 +12120,7 @@ msgstr ""
 "Druk Ok om verder te gaan."
 
 msgid "Your receiver is rebooting"
-msgstr "Uw ontvanger wordt herstart"
+msgstr "Uw ontvanger wordt herstart."
 
 msgid "Your receiver is shutting down"
 msgstr "Uw ontvanger gaat uit"
@@ -12256,7 +12256,7 @@ msgid "adventure/western/war"
 msgstr "Avontuur/Western/Oorlog"
 
 msgid "advertisement/shopping"
-msgstr "Reclame/Winkelen"
+msgstr "Reclame/Shopping"
 
 msgid "after "
 msgstr "na "
@@ -12271,13 +12271,13 @@ msgid "alphabetic"
 msgstr "Alfabetisch"
 
 msgid "alphabetic reverse"
-msgstr "Alfabetisch aflopend"
+msgstr "Alfabetisch terug"
 
 msgid "alphabetical"
-msgstr "alfabetisch"
+msgstr "Alfabetisch"
 
 msgid "alternative"
-msgstr "alternatief"
+msgstr "Alternatief"
 
 msgid "always"
 msgstr "altijd"
@@ -12357,7 +12357,7 @@ msgid "cartoon/puppets"
 msgstr "Tekenfilm/Animatie"
 
 msgid "center"
-msgstr "centreer"
+msgstr "Centreer"
 
 msgid "centered"
 msgstr "gecentreerd"
@@ -12414,7 +12414,7 @@ msgid "default"
 msgstr "standaard"
 
 msgid "delete cut"
-msgstr "wis snijpunt"
+msgstr "Wis snijpunt"
 
 msgid "descramble and record ecm"
 msgstr "ECM decoderen en opnemen"
@@ -12423,22 +12423,22 @@ msgid "detective/thriller"
 msgstr "Detective/Thriller"
 
 msgid "disable"
-msgstr "gedéactiveerd"
+msgstr "uitgeschakeld"
 
 msgid "disable intro screen"
 msgstr "introdutiescherm overslaan"
 
 msgid "disabled"
-msgstr "gedéactiveerd"
+msgstr "Uitgeschakeld"
 
 msgid "disconnected"
-msgstr "verbroken"
+msgstr "Verbroken"
 
 msgid "discussion/interview/debate"
 msgstr "Discussie/Interview/Debatten"
 
 msgid "do nothing"
-msgstr "geen actie"
+msgstr "Geen actie"
 
 msgid "documentary"
 msgstr "Documentaire"
@@ -12465,16 +12465,16 @@ msgid "empty"
 msgstr "leeg"
 
 msgid "enable"
-msgstr "geactiveerd"
+msgstr "Geactiveerd"
 
 msgid "enable intro screen"
 msgstr "introductiescherm inschakelen"
 
 msgid "enabled"
-msgstr "ingeschakeld"
+msgstr "Ingeschakeld"
 
 msgid "end cut here"
-msgstr "stop snijpunt hier"
+msgstr "Stop snijpunt hier"
 
 msgid "entertainment (10-16 year old)"
 msgstr "Amusement (10-16 jaar)"
@@ -12492,7 +12492,7 @@ msgid "error while scanning"
 msgstr "fout tijdens het scannen"
 
 msgid "execute cuts (requires MovieCut plugin)"
-msgstr "knipbewerking uitvoeren (hiervoor is de MovieCut plugin nodig)"
+msgstr "Voor de knipbewerking uit (MovieCut plugin is hiervoor nodig)"
 
 msgid "exit DVD player or return to file browser"
 msgstr "DVD speler afsluiten of terug naar bestandslijst"
@@ -12507,7 +12507,7 @@ msgid "extra high"
 msgstr "extra hoog"
 
 msgid "extra wide"
-msgstr "extra breed"
+msgstr "Extra breed"
 
 msgid "failed"
 msgstr "mislukt"
@@ -12519,7 +12519,7 @@ msgid "fashion"
 msgstr "Mode"
 
 msgid "fileformats (BMP, PNG, JPG, GIF)"
-msgstr "bestandsformaten (BMP, PNG, JPG, GIF)"
+msgstr "Bestandsformaat (BMP, PNG, JPG, GIF)"
 
 msgid "filename"
 msgstr "bestandnaam"
@@ -12537,7 +12537,7 @@ msgid "flat alphabetic"
 msgstr "Enkel alfabetisch"
 
 msgid "flat alphabetic reverse"
-msgstr "Enkel alfabetisch aflopend"
+msgstr "Enkel alfabetisch achterwaarts"
 
 msgid "folk/traditional music"
 msgstr "Folk/Traditionele muziek"
@@ -12555,7 +12555,7 @@ msgid "foreign countries/expeditions"
 msgstr "Onbekende landen/Expedities"
 
 msgid "forward to the next chapter"
-msgstr "verder naar het volgende hoofdstuk"
+msgstr "Verder naar het volgende hoofdstuk"
 
 msgid "free"
 msgstr "vrij"
@@ -12564,7 +12564,7 @@ msgid "from"
 msgstr "van"
 
 msgid "further education"
-msgstr "Voorgezette opleiding"
+msgstr "Meer educatie"
 
 msgid "game show/quiz/contest"
 msgstr "Spelshow/Quiz/Wedstrijd"
@@ -12576,7 +12576,7 @@ msgid "go to standby"
 msgstr "ga naar stand-by"
 
 msgid "grab this frame as bitmap"
-msgstr "maak van dit beeld een screenshot"
+msgstr "Maak van dit beeld een screenshot"
 
 msgid "green"
 msgstr "groen"
@@ -12630,7 +12630,7 @@ msgid "init modules"
 msgstr "initialiseer modules"
 
 msgid "insert mark here"
-msgstr "markeerpunt invoegen"
+msgstr "Markeerpunt invoegen"
 
 msgid "invalid type"
 msgstr "ongeldig type"
@@ -12645,7 +12645,7 @@ msgid "jump forward to the next title"
 msgstr "vooruit naar volgende titel"
 
 msgid "jump to chapter by number"
-msgstr "spring via nummer naar hoofdstuk"
+msgstr "Spring via nummer naar hoofdstuk"
 
 msgid "kB"
 msgstr "kB"
@@ -12672,16 +12672,16 @@ msgid "limit ..., aborting !"
 msgstr "limiet niet bepalen. Stoppen!"
 
 msgid "list style compact"
-msgstr "weergave: compact"
+msgstr "Weergave: Compact"
 
 msgid "list style compact with description"
-msgstr "weergave: compact met omschrijving"
+msgstr "Weergave: Compact met omschrijving"
 
 msgid "list style default"
-msgstr "weergave: standaard"
+msgstr "Weergave: Standaard"
 
 msgid "list style single line"
-msgstr "weergave: enkele regel"
+msgstr "Weergave: Enkele regel"
 
 msgid "listens to hotplug events"
 msgstr "luistert naar hotplug evenementen"
@@ -12777,19 +12777,19 @@ msgid "news/weather report"
 msgstr "Nieuws/Weer"
 
 msgid "no"
-msgstr "nee"
+msgstr "Nee"
 
 msgid "no CAId selected"
-msgstr "geen CAId geselecteerd"
+msgstr "Geen CAId geselecteerd"
 
 msgid "no CI slots found"
-msgstr "geen CI slots gevonden"
+msgstr "Geen CI slots gevonden"
 
 msgid "no channel list"
 msgstr "geen zenderlijst"
 
 msgid "no module found"
-msgstr "geen module gevonden"
+msgstr "Geen module gevonden"
 
 msgid "no resource manager"
 msgstr "geen bron beheerder"
@@ -12840,10 +12840,10 @@ msgid "of a SINGLE layer medium used."
 msgstr "op een SINGLE layer medium gebruikt."
 
 msgid "off"
-msgstr "uit"
+msgstr "Uit"
 
 msgid "off or wpa2 on"
-msgstr "uit of wpa2 aan"
+msgstr "Uit of wpa2 aan"
 
 msgid "offset is"
 msgstr "afstand is"
@@ -12867,7 +12867,7 @@ msgid "only from standby"
 msgstr "alléén vanuit stand-by"
 
 msgid "original"
-msgstr "origineel"
+msgstr "Origineel"
 
 msgid "pass"
 msgstr "passage"
@@ -12882,7 +12882,7 @@ msgid "please press OK when ready"
 msgstr "druk op Ok als u klaar bent"
 
 msgid "please wait, loading picture..."
-msgstr "een ogenblik geduld, de foto wordt geladen..."
+msgstr "Een ogenblik geduld, de foto wordt geladen..."
 
 msgid "popular culture/traditional arts"
 msgstr "Moderne cultuur/Traditionele kunst"
@@ -12894,13 +12894,13 @@ msgid "pre-school children's program"
 msgstr "Peuter/Kleuterprogramma"
 
 msgid "preserve bookmarks in cuts"
-msgstr "bewaar de bladwijzers in de uitsnedes."
+msgstr "Bewaar de bladwijzers in de uitsnedes."
 
 msgid "priority"
-msgstr "prioriteit"
+msgstr "Prioriteit"
 
 msgid "record"
-msgstr "opname"
+msgstr "Opname"
 
 msgid "recording..."
 msgstr "opnemen..."
@@ -12915,13 +12915,13 @@ msgid "remarkable people"
 msgstr "opmerkelijke personen"
 
 msgid "remove after this position"
-msgstr "verwijder achter deze positie"
+msgstr "Verwijder achter deze positie"
 
 msgid "remove all cuts and marks"
-msgstr "verwijder deze markering"
+msgstr "alle knippunten en markeringen verwijderen"
 
 msgid "remove before this position"
-msgstr "verwijder voor deze positie"
+msgstr "Verwijder voor deze positie"
 
 msgid "remove bookmarks in cuts"
 msgstr "verwijder de bladwijzers uit de uitsnedes"
@@ -12936,7 +12936,7 @@ msgid "reserved for future use"
 msgstr "gereserveerd voor toekomstig gebruik"
 
 msgid "reverse by date"
-msgstr "aflopend op datum"
+msgstr "Terug op datum"
 
 msgid "rewind to the previous chapter"
 msgstr "terugspoelen naar vorig hoofdstuk"
@@ -12969,7 +12969,7 @@ msgid "science fiction/fantasy/horror"
 msgstr "Science Fiction/Fantasie/Horror"
 
 msgid "select CAId's"
-msgstr "selecteer CAId's"
+msgstr "Selecteer CAId's"
 
 msgid "select menu entry"
 msgstr "selecteer menuitem"
@@ -12988,7 +12988,7 @@ msgid "show DVD main menu"
 msgstr "DVD hoofdmenu weergeven"
 
 msgid "show all tags"
-msgstr "laat alle tags zien"
+msgstr "Laat alle tags zien"
 
 msgid "show event details"
 msgstr "EPG details weergeven"
@@ -12997,7 +12997,7 @@ msgid "show/game show (general)"
 msgstr "Show/Quiz (Algemeen)"
 
 msgid "shuffle"
-msgstr "willekeurig"
+msgstr "Willekeurig"
 
 msgid "shut down"
 msgstr "uitschakelen"
@@ -13006,10 +13006,10 @@ msgid "simple"
 msgstr "eenvoudig"
 
 msgid "skip backward"
-msgstr "achteruit springen"
+msgstr "Achteruit springen"
 
 msgid "skip forward"
-msgstr "vooruit springen"
+msgstr "Vooruit springen"
 
 #, python-format
 msgid "slot%s - %s"
@@ -13076,13 +13076,13 @@ msgid "sports magazine"
 msgstr "Sportmagazine"
 
 msgid "standard"
-msgstr "standaard"
+msgstr "Standaard"
 
 msgid "standby "
-msgstr "stand-by"
+msgstr "Stand-by"
 
 msgid "start cut here"
-msgstr "start knippen hier"
+msgstr "Start knippen hier"
 
 msgid "starts in a few seconds"
 msgstr "start over enkele seconden"
@@ -13091,7 +13091,7 @@ msgid "stepsize"
 msgstr "stapgrootte"
 
 msgid "stereo"
-msgstr "stereo"
+msgstr "Stereo"
 
 msgid "successful"
 msgstr "gelukt"
@@ -13100,10 +13100,10 @@ msgid "switch to the next angle"
 msgstr "schakel naar de volgende hoek"
 
 msgid "switch to the next audio track"
-msgstr "volgend audiospoor"
+msgstr "Volgend audiospoor"
 
 msgid "switch to the next subtitle language"
-msgstr "volgende ondertiteltaal"
+msgstr "Volgende ondertiteltaal"
 
 msgid "talk show"
 msgstr "Talkshow"
@@ -13127,7 +13127,7 @@ msgid "this recording"
 msgstr "deze opname"
 
 msgid "toggle time, chapter, audio, subtitle info"
-msgstr "tijd, hoofdstuk, audio en ondertitels instellen"
+msgstr "Tijd, hoofdstuk, audio en ondertitels instellen"
 
 msgid "top"
 msgstr "top"
@@ -13176,10 +13176,10 @@ msgid "use best / controlled by HDMI"
 msgstr "gebruik de beste / gecontroleerd door HDMI"
 
 msgid "user defined"
-msgstr "door gebruiker bepaald"
+msgstr "Door gebruiker bepaald"
 
 msgid "user defined hidden"
-msgstr "verborgen door de gebruiker"
+msgstr "Verborgen door de gebruiker"
 
 msgid "variety show"
 msgstr "Variété/Show"
@@ -13218,10 +13218,10 @@ msgid "when PiPzap enabled zap channel up..."
 msgstr "indien PIPzap actief is, zap naar een hoger kanaal..."
 
 msgid "white"
-msgstr "wit"
+msgstr "Wit"
 
 msgid "wide"
-msgstr "breed"
+msgstr "Breed"
 
 msgid "width"
 msgstr "breedte"
@@ -13242,19 +13242,19 @@ msgid "with errors"
 msgstr "met fouten"
 
 msgid "with text"
-msgstr "met tekst"
+msgstr "Met tekst"
 
 msgid "with tuner name"
-msgstr "met de tunernaam"
+msgstr "Met de tunernaam"
 
 msgid "with_errors"
 msgstr "met_fouten"
 
 msgid "yellow"
-msgstr "geel"
+msgstr "Geel"
 
 msgid "yes"
-msgstr "ja"
+msgstr "Ja"
 
 msgid "yes (keep feeds)"
 msgstr "ja (bewaar feeds)"
@@ -13263,10 +13263,10 @@ msgid "yes, but not in multi selections"
 msgstr "ja, maar niet in de meervoudige selectie"
 
 msgid "zap"
-msgstr "zap naar zender X"
+msgstr "Zap naar zender X"
 
 msgid "zap and record"
-msgstr "zap en neem op"
+msgstr "Zap en neem op"
 
 msgid "zapped"
 msgstr "zapte"

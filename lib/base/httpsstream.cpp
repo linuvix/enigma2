@@ -1,4 +1,46 @@
 #include <cstdio>
+#include <arpa/inet.h>
+#include <cerrno>
+#include <string>
+#include <vector>
+
+static std::string resolveStreamUrl(const std::string &base, const std::string &location)
+{
+	std::string target = location;
+	while (!target.empty() && (target[0] == ' ' || target[0] == '\t')) target.erase(0, 1);
+	while (!target.empty() && (target[target.size() - 1] == ' ' || target[target.size() - 1] == '\t' || target[target.size() - 1] == '\r' || target[target.size() - 1] == '\n')) target.erase(target.size() - 1);
+	if (target.empty() || target.compare(0, 7, "http://") == 0 || target.compare(0, 8, "https://") == 0) return target;
+	size_t schemeEnd = base.find("://");
+	if (schemeEnd == std::string::npos) return target;
+	if (target.compare(0, 2, "//") == 0) return base.substr(0, schemeEnd + 1) + target;
+	size_t authorityEnd = base.find('/', schemeEnd + 3);
+	std::string authority = authorityEnd == std::string::npos ? base : base.substr(0, authorityEnd);
+	std::string basePath = authorityEnd == std::string::npos ? "/" : base.substr(authorityEnd);
+	size_t suffixPos = basePath.find_first_of("?#");
+	if (suffixPos != std::string::npos) basePath.erase(suffixPos);
+	if (target[0] == '/') return authority + target;
+	if (target[0] == '?' || target[0] == '#') return authority + basePath + target;
+	size_t targetSuffix = target.find_first_of("?#");
+	std::string suffix = targetSuffix == std::string::npos ? "" : target.substr(targetSuffix);
+	if (targetSuffix != std::string::npos) target.erase(targetSuffix);
+	size_t slash = basePath.rfind('/');
+	std::string combined = (slash == std::string::npos ? "/" : basePath.substr(0, slash + 1)) + target;
+	std::vector<std::string> segments;
+	size_t pos = 0;
+	while (pos < combined.size()) {
+		while (pos < combined.size() && combined[pos] == '/') ++pos;
+		size_t end = combined.find('/', pos);
+		if (end == std::string::npos) end = combined.size();
+		std::string segment = combined.substr(pos, end - pos);
+		if (segment == "..") { if (!segments.empty()) segments.pop_back(); }
+		else if (!segment.empty() && segment != ".") segments.push_back(segment);
+		pos = end;
+	}
+	std::string resolved = authority + "/";
+	for (size_t i = 0; i < segments.size(); ++i) { if (i) resolved += "/"; resolved += segments[i]; }
+	if (!combined.empty() && combined[combined.size() - 1] == '/' && resolved[resolved.size() - 1] != '/') resolved += "/";
+	return resolved + suffix;
+}
 
 #include <lib/base/httpsstream.h>
 #include <lib/base/eerror.h>
@@ -49,8 +91,10 @@ int eHttpsStream::openUrl(const std::string &url, std::string &newurl)
 	size_t buflen = 1024;
 	char *linebuf = NULL;
 	int result;
+	long verifyResult = X509_V_OK;
 	char proto[100];
 	int statuscode = 0;
+	int errorCode = -1;
 	char statusmsg[100];
 	bool playlist = false;
 	bool contenttypeparsed = false;
@@ -59,8 +103,12 @@ int eHttpsStream::openUrl(const std::string &url, std::string &newurl)
 	const char *errstr = NULL;
 
 	close();
+	/* A new response starts with fresh transfer and TS packet state. */
+	isChunked = false;
+	currentChunkSize = 0;
+	partialPktSz = 0;
 
-	std::string user_agent = "Enigma2 HbbTV/1.1.1 (+PVR+RTSP+DL;OpenPLi;;;)";
+	std::string user_agent = "HbbTV/1.1.1 (+PVR+RTSP+DL; Sonic; TV44; 1.32.455; 2.002) Bee/3.5";
 	std::string extra_headers = "";
 	size_t pos = uri.find('#');
 	if (pos != std::string::npos)
@@ -110,7 +158,7 @@ int eHttpsStream::openUrl(const std::string &url, std::string &newurl)
 	}
 	else
 	{
-		port = 80;
+		port = 443;
 	}
 
 	ctx = initCTX();
@@ -150,6 +198,29 @@ int eHttpsStream::openUrl(const std::string &url, std::string &newurl)
 	}
 #endif
 
+	/* Verify the requested hostname when peer verification is enabled. */
+#if OPENSSL_VERSION_NUMBER >= 0x10002000L
+	if (SSL_CTX_get_verify_mode(ctx) & SSL_VERIFY_PEER)
+	{
+		X509_VERIFY_PARAM *verifyParam = SSL_get0_param(ssl);
+		struct in_addr ipv4Address;
+		struct in6_addr ipv6Address;
+		int hostVerifyConfigured = 0;
+		if (verifyParam)
+		{
+			if (inet_pton(AF_INET, hostname.c_str(), &ipv4Address) == 1 || inet_pton(AF_INET6, hostname.c_str(), &ipv6Address) == 1)
+				hostVerifyConfigured = X509_VERIFY_PARAM_set1_ip_asc(verifyParam, hostname.c_str());
+			else
+				hostVerifyConfigured = X509_VERIFY_PARAM_set1_host(verifyParam, hostname.c_str(), 0);
+		}
+		if (!hostVerifyConfigured)
+		{
+			eDebug("[eHttpsStream] Unable to configure certificate hostname verification");
+			goto error;
+		}
+	}
+#endif
+
 	/* attach the socket descriptor */
 	if (!SSL_set_fd(ssl, streamSocket))
 	{
@@ -165,18 +236,12 @@ int eHttpsStream::openUrl(const std::string &url, std::string &newurl)
 		goto error;
 	}
 
-	/* TODO Enigma2 settings should allow self signed certificates or error ones */
-	retval = SSL_get_verify_result(ssl);
-	if (retval != X509_V_OK)
+	verifyResult = SSL_get_verify_result(ssl);
+	if (verifyResult != X509_V_OK)
 	{
-		if (retval == X509_V_ERR_DEPTH_ZERO_SELF_SIGNED_CERT || retval == X509_V_ERR_SELF_SIGNED_CERT_IN_CHAIN)
-		{
-			eWarning("[eHttpsStream] Self Signed Certificate!");
-		}
-		else
-		{
-			eWarning("[eHttpsStream] Certificate verification Error %ld", SSL_get_verify_result(ssl));
-		}
+		eWarning("[eHttpsStream] Certificate verification Error %ld", verifyResult);
+		if (SSL_CTX_get_verify_mode(ctx) & SSL_VERIFY_PEER)
+			goto error;
 	}
 
 	eDebug("[eHttpsStream] Connected with %s encryption", SSL_get_cipher(ssl));
@@ -231,7 +296,8 @@ int eHttpsStream::openUrl(const std::string &url, std::string &newurl)
 	request.append("Connection: close\r\n");
 	request.append("\r\n");
 
-	SSL_writeAll(ssl, request.c_str(), request.length());
+	if (SSL_writeAll(ssl, request.c_str(), request.length()) < 0)
+		goto error;
 
 	linebuf = (char*)malloc(buflen);
 
@@ -240,8 +306,11 @@ int eHttpsStream::openUrl(const std::string &url, std::string &newurl)
 		goto error;
 
 	result = sscanf(linebuf, "%99s %d %99s", proto, &statuscode, statusmsg);
-	if (result != 3 || (statuscode != 200 && statuscode != 206 && statuscode != 302))
+	if (result != 3 || (statuscode != 200 && statuscode != 206 && statuscode != 301 && statuscode != 302 && statuscode != 303 && statuscode != 307 && statuscode != 308))
 	{
+		/* Do not retry permanent client errors. */
+		if (result == 3 && statuscode >= 400 && statuscode < 500 && statuscode != 408 && statuscode != 429)
+			errorCode = -2;
 		eDebug("[eHttpsStream] %s: wrong http response code: %d", __func__, statuscode);
 		goto error;
 	}
@@ -275,7 +344,7 @@ int eHttpsStream::openUrl(const std::string &url, std::string &newurl)
 		if (((statuscode == 301) || (statuscode == 302) || (statuscode == 303) || (statuscode == 307) || (statuscode == 308)) &&
 				strncasecmp(linebuf, "location: ", 10) == 0)
 		{
-			newurl = &linebuf[10];
+			newurl = resolveStreamUrl(url, std::string(&linebuf[10]));
 			if (!extra_headers.empty())
 				newurl.append("#").append(extra_headers);
 			eDebug("[eHttpsStream] %s: redirecting to: %s", __func__, newurl.c_str());
@@ -298,7 +367,7 @@ error:
 	eDebug("[eHttpsStream] %s failed", __func__);
 	free(linebuf);
 	close();
-	return -1;
+	return errorCode;
 }
 
 int eHttpsStream::open(const char *url)
@@ -323,16 +392,27 @@ void eHttpsStream::thread()
 	currenturl = streamUrl;
 	for (unsigned int i = 0; i < 5; i++)
 	{
-		if (openUrl(currenturl, newurl) < 0)
+		int ret = -1;
+		/* Retry transient connection failures before giving up. */
+		for (int retry = 0; retry < 4; retry++)
 		{
-			/* connection failed */
+			ret = openUrl(currenturl, newurl);
+			if (ret >= 0 || ret == -2)
+				break;
+			if (retry < 3)
+			{
+				eDebug("[eHttpsStream] connect failed, retry %d", retry + 1);
+				usleep(1000000);
+			}
+		}
+		if (ret < 0)
+		{
 			eDebug("[eHttpsStream] Thread end NO connection");
 			connectionStatus = FAILED;
 			return;
 		}
 		if (newurl == "")
 		{
-			/* we have a valid stream connection */
 			eDebug("[eHttpsStream] Thread end connection");
 			connectionStatus = CONNECTED;
 			return;
@@ -342,12 +422,10 @@ void eHttpsStream::thread()
 		currenturl = newurl;
 		newurl = "";
 	}
-	/* too many redirect / playlist levels */
 	eDebug("[eHttpsStream] thread end NO connection");
 	connectionStatus = FAILED;
 	return;
 }
-
 int eHttpsStream::close()
 {
 	int retval = -1;
@@ -392,6 +470,8 @@ ssize_t eHttpsStream::syncNextRead(void *buf, ssize_t length)
 		// the current read is not aligned
 		// get the head position of the last packet
 		// so we'll try to align the next read
+		/* Scan only bytes inside the buffer; e initially points one past it. */
+		e--;
 		while (e != b && *e != 0x47) e--;
 	}
 	else
@@ -447,7 +527,16 @@ ssize_t eHttpsStream::httpChunkedRead(void *buf, size_t count)
 				} while (!*tmpBuf && ret > 0); /* skip CR LF from last chunk */
 				if (ret == 0)
 					break;
-				currentChunkSize = strtol(tmpBuf, NULL, 16);
+				/* Reject malformed or negative chunk lengths before converting to size_t. */
+				errno = 0;
+				char *endptr = NULL;
+				long chunkSize = strtol(tmpBuf, &endptr, 16);
+				if (endptr == tmpBuf || errno == ERANGE || chunkSize < 0)
+					return -1;
+				while (*endptr == ' ' || *endptr == '\t') ++endptr;
+				if (*endptr && *endptr != ';')
+					return -1;
+				currentChunkSize = (size_t)chunkSize;
 				if (currentChunkSize == 0) return -1;
 			}
 
@@ -527,10 +616,17 @@ SSL_CTX* eHttpsStream::initCTX()
 		return NULL;
 	}
 
+#if OPENSSL_VERSION_NUMBER >= 0x10002000L
+	/* Enable certificate-chain verification when a system CA store is available. */
+	if (SSL_CTX_load_verify_locations(ctx, NULL, "/etc/ssl/certs"))
+		SSL_CTX_set_verify(ctx, SSL_VERIFY_PEER, NULL);
+	else
+		eWarning("[eHttpsStream] CA store unavailable; keeping legacy certificate handling");
+#else
+	/* Older OpenSSL versions lack portable hostname verification support. */
 	if (!SSL_CTX_load_verify_locations(ctx, NULL, "/etc/ssl/certs"))
-	{
 		eDebug("[eHttpsStream] Error loading trust store");
-	}
+#endif
 
 	/* TODO Add SSL_CTX_use_certificate_file controller by Enigma2 to allow client certificates */
 #if 0

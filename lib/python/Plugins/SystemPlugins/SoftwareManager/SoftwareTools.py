@@ -26,7 +26,7 @@ class SoftwareTools(PackageInfoHandler):
 			self.ImageVersion = 'Experimental'
 		else:
 			self.ImageVersion = 'Stable'
-		self.language = language.getLanguage()[:2] # getLanguage returns e.g. "fi_FI" for "language_country"
+		self.language = language.getLanguage()[:2]
 		PackageInfoHandler.__init__(self, self.statusCallback, neededTag='ALL_TAGS', neededFlag=self.ImageVersion)
 		self.directory = resolveFilename(SCOPE_METADIR)
 		self.list = List([])
@@ -38,10 +38,26 @@ class SoftwareTools(PackageInfoHandler):
 		self.opkg = OpkgComponent()
 		self.opkg.addCallback(self.opkgCallback)
 
+	def _safeCall(self, callback, *args):
+		if callable(callback):
+			try:
+				callback(*args)
+			except Exception as e:
+				print("[SoftwareTools] callback error:", e)
+		elif callback is not None:
+			print("[SoftwareTools] ignoring non-callable callback of type:", type(callback).__name__)
+
+	def _sanitizeCallback(self, callback):
+		if callback is not None and not callable(callback):
+			print("[SoftwareTools] dropping non-callable callback of type:", type(callback).__name__)
+			return None
+		return callback
+
 	def statusCallback(self, status, progress):
 		pass
 
 	def startSoftwareTools(self, callback=None):
+		callback = self._sanitizeCallback(callback)
 		if callback is not None:
 			self.NotifierCallback = callback
 		iNetwork.checkNetworkState(self.checkNetworkCB)
@@ -56,24 +72,25 @@ class SoftwareTools(PackageInfoHandler):
 				self.getUpdates()
 
 	def getUpdates(self, callback=None):
+		callback = self._sanitizeCallback(callback)
 		if self.lastDownloadDate is None:
-				if self.NetworkConnectionAvailable == True:
-					self.lastDownloadDate = time()
-					if not self.list_updating and callback is None:
-						self.list_updating = True
-						self.opkg.startCmd(OpkgComponent.CMD_UPDATE)
-					elif not self.list_updating and callback is not None:
-						self.list_updating = True
-						self.NotifierCallback = callback
-						self.opkg.startCmd(OpkgComponent.CMD_UPDATE)
-					elif self.list_updating and callback is not None:
-						self.NotifierCallback = callback
-				else:
-					self.list_updating = False
-					if callback is not None:
-						callback(False)
-					elif self.NotifierCallback is not None:
-						self.NotifierCallback(False)
+			if self.NetworkConnectionAvailable == True:
+				self.lastDownloadDate = time()
+				if not self.list_updating and callback is None:
+					self.list_updating = True
+					self.opkg.startCmd(OpkgComponent.CMD_UPDATE)
+				elif not self.list_updating and callback is not None:
+					self.list_updating = True
+					self.NotifierCallback = callback
+					self.opkg.startCmd(OpkgComponent.CMD_UPDATE)
+				elif self.list_updating and callback is not None:
+					self.NotifierCallback = callback
+			else:
+				self.list_updating = False
+				if callback is not None:
+					self._safeCall(callback, False)
+				elif self.NotifierCallback is not None:
+					self._safeCall(self.NotifierCallback, False)
 		else:
 			if self.NetworkConnectionAvailable == True:
 				self.lastDownloadDate = time()
@@ -88,26 +105,27 @@ class SoftwareTools(PackageInfoHandler):
 					self.NotifierCallback = callback
 			else:
 				if self.list_updating and callback is not None:
-						self.NotifierCallback = callback
-						self.startOpkgListAvailable()
+					self.NotifierCallback = callback
+					self.startOpkgListAvailable()
 				else:
 					self.list_updating = False
 					if callback is not None:
-						callback(False)
+						self._safeCall(callback, False)
 					elif self.NotifierCallback is not None:
-						self.NotifierCallback(False)
+						self._safeCall(self.NotifierCallback, False)
 
 	def opkgCallback(self, event, param):
 		if event == OpkgComponent.EVENT_ERROR:
 			self.list_updating = False
 			if self.NotifierCallback is not None:
-				self.NotifierCallback(False)
+				self._safeCall(self.NotifierCallback, False)
 		elif event == OpkgComponent.EVENT_DONE:
 			if self.list_updating:
 				self.startOpkgListAvailable()
 		pass
 
 	def startOpkgListAvailable(self, callback=None):
+		callback = self._sanitizeCallback(callback)
 		if callback is not None:
 			self.list_updating = True
 		if self.list_updating:
@@ -117,7 +135,7 @@ class SoftwareTools(PackageInfoHandler):
 			self.UpdateConsole.ePopen(cmd, self.OpkgListAvailableCB, callback)
 
 	def OpkgListAvailableCB(self, result, retval, extra_args=None):
-		(callback) = extra_args
+		callback = self._sanitizeCallback(extra_args)
 		if result:
 			if self.list_updating:
 				self.available_packetlist = []
@@ -134,15 +152,16 @@ class SoftwareTools(PackageInfoHandler):
 				else:
 					if self.UpdateConsole:
 						if not self.UpdateConsole.appContainers:
-								callback(True)
+							self._safeCall(callback, True)
 		else:
 			self.list_updating = False
 			if self.UpdateConsole:
 				if not self.UpdateConsole.appContainers:
 					if callback is not None:
-						callback(False)
+						self._safeCall(callback, False)
 
 	def startInstallMetaPackage(self, callback=None):
+		callback = self._sanitizeCallback(callback)
 		if callback is not None:
 			self.list_updating = True
 		if self.list_updating:
@@ -155,7 +174,7 @@ class SoftwareTools(PackageInfoHandler):
 				self.InstallMetaPackageCB(True)
 
 	def InstallMetaPackageCB(self, result, retval=None, extra_args=None):
-		(callback) = extra_args
+		callback = self._sanitizeCallback(extra_args)
 		if result:
 			self.fillPackagesIndexList()
 			if callback is None:
@@ -163,15 +182,16 @@ class SoftwareTools(PackageInfoHandler):
 			else:
 				if self.UpdateConsole:
 					if not self.UpdateConsole.appContainers:
-							callback(True)
+						self._safeCall(callback, True)
 		else:
 			self.list_updating = False
 			if self.UpdateConsole:
 				if not self.UpdateConsole.appContainers:
 					if callback is not None:
-						callback(False)
+						self._safeCall(callback, False)
 
 	def startOpkgListInstalled(self, callback=None):
+		callback = self._sanitizeCallback(callback)
 		if callback is not None:
 			self.list_updating = True
 		if self.list_updating:
@@ -181,7 +201,7 @@ class SoftwareTools(PackageInfoHandler):
 			self.UpdateConsole.ePopen(cmd, self.OpkgListInstalledCB, callback)
 
 	def OpkgListInstalledCB(self, result, retval, extra_args=None):
-		(callback) = extra_args
+		callback = self._sanitizeCallback(extra_args)
 		if result:
 			self.installed_packetlist = {}
 			for x in result.splitlines():
@@ -204,15 +224,16 @@ class SoftwareTools(PackageInfoHandler):
 			else:
 				if self.UpdateConsole:
 					if not self.UpdateConsole.appContainers:
-							callback(True)
+						self._safeCall(callback, True)
 		else:
 			self.list_updating = False
 			if self.UpdateConsole:
 				if not self.UpdateConsole.appContainers:
 					if callback is not None:
-						callback(False)
+						self._safeCall(callback, False)
 
 	def countUpdates(self, callback=None):
+		callback = self._sanitizeCallback(callback)
 		self.available_updates = 0
 		self.available_updatelist = []
 		for package in self.packagesIndexlist[:]:
@@ -229,25 +250,26 @@ class SoftwareTools(PackageInfoHandler):
 		if self.UpdateConsole:
 			if not self.UpdateConsole.appContainers:
 				if callback is not None:
-					callback(True)
+					self._safeCall(callback, True)
 					callback = None
 				elif self.NotifierCallback is not None:
-					self.NotifierCallback(True)
+					self._safeCall(self.NotifierCallback, True)
 					self.NotifierCallback = None
 
 	def startOpkgUpdate(self, callback=None):
+		callback = self._sanitizeCallback(callback)
 		if not self.Console:
 			self.Console = Console()
 		cmd = self.opkg.opkg + " update"
 		self.Console.ePopen(cmd, self.OpkgUpdateCB, callback)
 
 	def OpkgUpdateCB(self, result, retval, extra_args=None):
-		(callback) = extra_args
+		callback = self._sanitizeCallback(extra_args)
 		if result:
 			if self.Console:
 				if not self.Console.appContainers:
 					if callback is not None:
-						callback(True)
+						self._safeCall(callback, True)
 						callback = None
 
 	def cleanupSoftwareTools(self):

@@ -11,6 +11,7 @@ Maintainer: U{Felix Domke<mailto:tmbinc@elitedvb.net>}
 import select
 import errno
 import sys
+from math import ceil
 
 # Twisted imports
 from twisted.python import log, failure
@@ -137,6 +138,14 @@ class PollReactor(posixbase.PosixReactorBase):
 			self.addReader(self.waker)
 		return list(result)
 
+	def getReaders(self):
+		"""Return the current set of reader file descriptors (ATV compat)."""
+		return list(reads.keys())
+
+	def getWriters(self):
+		"""Return the current set of writer file descriptors (ATV compat)."""
+		return list(writes.keys())
+
 	def doPoll(self, timeout,
 			reads=reads,
 			writes=writes,
@@ -148,7 +157,8 @@ class PollReactor(posixbase.PosixReactorBase):
 		"""Poll the poller for new events."""
 
 		if timeout is not None:
-			timeout = int(timeout * 1000) # convert seconds to milliseconds
+			# Convert seconds to milliseconds. Round up and never pass 0, eMainloop.poll() treats 0 as "no timeout".
+			timeout = max(1, ceil(timeout * 1000))
 
 		try:
 			l = poller.poll(timeout)

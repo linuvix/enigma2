@@ -126,8 +126,8 @@ class eLCD;
 class eTextPara: public iObject
 {
 	DECLARE_REF(eTextPara);
-	ePtr<Font> current_font, replacement_font, fallback_font;
-	FT_Face current_face, replacement_face, fallback_face;
+	ePtr<Font> current_font, replacement_font, fallback_font, arabic_font;
+	FT_Face current_face, replacement_face, fallback_face, arabic_face;
 	int use_kerning;
 	int previous;
 	static std::string replacement_facename;
@@ -141,6 +141,8 @@ class eTextPara: public iObject
 	glyphString glyphs;
 	std::list<int> lineOffsets;
 	std::list<int> lineChars;
+	std::list<int> lineDirections;
+	bool currentLineRtl;
 	int charCount;
 	int totalheight;
 	int bboxValid;
@@ -149,16 +151,16 @@ class eTextPara: public iObject
 	bool m_blend;
 
 	int appendGlyph(Font *current_font, FT_Face current_face, FT_UInt glyphIndex, int flags, int rflags, int border, bool last,
-			bool activate_newcolor, unsigned long newcolor);
+			bool activate_newcolor, unsigned long newcolor, int shaped_advance = -1);
 	void newLine(int flags);
 	void setFont(Font *font, Font *replacement_font, Font *fallback_font);
 	void calc_bbox();
 public:
 	eTextPara(eRect area, ePoint start=ePoint(-1, -1))
-		: current_font(0), replacement_font(0), fallback_font(0),
-		current_face(0), replacement_face(0), fallback_face(0),
-		area(area), cursor(start), maximum(0, 0), left(start.x()), charCount(0), totalheight(0),
-		bboxValid(0), doTopBottomReordering(false), m_blend(false)
+		: current_font(0), replacement_font(0), fallback_font(0), arabic_font(0),
+		current_face(0), replacement_face(0), fallback_face(0), arabic_face(0),
+		area(area), cursor(start), maximum(0, 0), left(start.x()), currentLineRtl(false),
+		charCount(0), totalheight(0), bboxValid(0), doTopBottomReordering(false), m_blend(false)
 	{
 	}
 	virtual ~eTextPara();
@@ -176,6 +178,12 @@ public:
 	void setBlend(bool blend) { m_blend = blend; }
 
 	void blit(gDC &dc, const ePoint &offset, const gRGB &cbackground, const gRGB &foreground, bool border = false);
+
+	// Needed by gEGLDC::exec()'s gOpcode::renderPara handling (gegldc.cpp) to
+	// know which screen region to composite after blit() has run - area is
+	// otherwise private, unlike gOpcode::renderText's own area field which
+	// callers can read directly off the opcode.
+	const eRect &getArea() const { return area; }
 
 	enum
 	{
@@ -216,6 +224,17 @@ public:
 		ASSERT(g >= 0);
 		ASSERT(g < (int)glyphs.size());
 		glyphs[g].flags |= f;
+	}
+
+	// Read back a glyph's flags. Used by gEGLDC::exec()'s renderPara
+	// handling (gegldc.cpp) to detect GS_INVERT'd glyphs, which must take
+	// the CPU fallback path in eTextPara::blit() (font.cpp) because invert
+	// is a flat color swap renderGlyph() can't express.
+	int getGlyphFlags(int g) const
+	{
+		ASSERT(g >= 0);
+		ASSERT(g < (int)glyphs.size());
+		return glyphs[g].flags;
 	}
 };
 

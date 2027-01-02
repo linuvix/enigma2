@@ -35,7 +35,10 @@ enigma2_LDADD_WHOLE = \
 enigma2_LDADD = \
 	@TUXTXT_LIBS@ \
 	@BASE_LIBS@ \
+	@GSTREAMER_LIBS@ \
 	@LIBGIF_LIBS@ \
+	@LIBWEBPDEMUX_LIBS@ \
+	@LIBWEBP_LIBS@ \
 	@LIBJPEG_LIBS@ \
 	@LIBSDL_LIBS@ \
 	@LIBXINE_LIBS@ \
@@ -45,6 +48,8 @@ enigma2_LDADD = \
 	@ALSA_LIBS@ \
 	@AVAHI_LIBS@ \
 	@LIBDL_LIBS@ \
+	@EGL_LIBS@ \
+	@GLES2_LIBS@ \
 	-ltuxtxt32bpp
 
 enigma2_LDFLAGS = -Wl,--export-dynamic

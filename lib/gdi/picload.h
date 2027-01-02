@@ -23,6 +23,7 @@ struct Cfilepara
 	int oy;
 	std::string picinfo;
 	bool callback;
+	bool transparent;
 
 	Cfilepara(const char *mfile, int mid, std::string size):
 		file(strdup(mfile)),
@@ -31,10 +32,18 @@ struct Cfilepara
 		palette_size(0),
 		bits(24),
 		id(mid),
-		picinfo(mfile),
-		callback(true)
+		max_x(0),
+		max_y(0),
+		ox(0),
+		oy(0),
+		picinfo(""),
+		callback(true),
+		transparent(true)
 	{
-		picinfo += "\n" + size + "\n";
+		if (is_valid_utf8(mfile))
+			picinfo += std::string(mfile) + "\n" + size + "\n";
+		else
+			picinfo += "\n" + size + "\n";
 	}
 
 	~Cfilepara()
@@ -45,19 +54,92 @@ struct Cfilepara
 	}
 
 	void addExifInfo(std::string val) { picinfo += val + "\n"; }
+	bool is_valid_utf8(const char * string)
+	{
+		if (!string)
+			return true;
+		const unsigned char * bytes = (const unsigned char *)string;
+		unsigned int cp;
+		int num;
+		while (*bytes != 0x00)
+		{
+			if ((*bytes & 0x80) == 0x00)
+			{
+				// U+0000 to U+007F
+				cp = (*bytes & 0x7F);
+				num = 1;
+			}
+			else if ((*bytes & 0xE0) == 0xC0)
+			{
+				// U+0080 to U+07FF
+				cp = (*bytes & 0x1F);
+				num = 2;
+			}
+			else if ((*bytes & 0xF0) == 0xE0)
+			{
+				// U+0800 to U+FFFF
+				cp = (*bytes & 0x0F);
+				num = 3;
+			}
+			else if ((*bytes & 0xF8) == 0xF0)
+			{
+				// U+10000 to U+10FFFF
+				cp = (*bytes & 0x07);
+				num = 4;
+			}
+			else
+				return false;
+			bytes += 1;
+			for (int i = 1; i < num; ++i)
+			{
+				if ((*bytes & 0xC0) != 0x80)
+					return false;
+				cp = (cp << 6) | (*bytes & 0x3F);
+				bytes += 1;
+			}
+			if ((cp > 0x10FFFF) ||
+				((cp >= 0xD800) && (cp <= 0xDFFF)) ||
+				((cp <= 0x007F) && (num != 1)) ||
+				((cp >= 0x0080) && (cp <= 0x07FF) && (num != 2)) ||
+				((cp >= 0x0800) && (cp <= 0xFFFF) && (num != 3)) ||
+				((cp >= 0x10000) && (cp <= 0x1FFFFF) && (num != 4)))
+				return false;
+		}
+		return true;
+	}
 };
+#endif
+
+#ifndef SWIG
+struct WebPAnimDecoder;
 #endif
 
 class ePicLoad: public eMainloop, public eThread, public sigc::trackable, public iObject
 {
 	DECLARE_REF(ePicLoad);
 
+	enum{ F_PNG, F_JPEG, F_BMP, F_GIF, F_SVG, F_WEBP};
+
 	void decodePic();
 	void decodeThumb();
+	void resizePic();
 
 	Cfilepara *m_filepara;
 	Cexif *m_exif;
 	bool threadrunning;
+#ifndef SWIG
+	WebPAnimDecoder *m_webp_anim_decoder = nullptr;
+	unsigned char *m_webp_anim_data = nullptr;
+	unsigned long m_webp_anim_data_size = 0;
+	std::string m_webp_anim_file;
+	int m_webp_anim_width = 0;
+	int m_webp_anim_height = 0;
+	int m_webp_anim_frame_count = 0;
+	int m_webp_anim_loop_count = 0;
+	int m_webp_anim_loops = 0;
+	int m_webp_anim_timestamp = 0;
+	int m_webp_anim_frame_duration = 100;
+#endif
 
 	struct PConf
 	{
@@ -81,6 +163,7 @@ class ePicLoad: public eMainloop, public eThread, public sigc::trackable, public
 			decode_Pic,
 			decode_Thumb,
 			decode_finished,
+			decode_error,
 			quit
 		};
 		Message(int type=0)
@@ -101,8 +184,21 @@ public:
 	ePicLoad();
 	~ePicLoad();
 
+#ifdef SWIG
+%typemap(in) (const char *filename) {
+	if (PyBytes_Check($input)) {
+		$1 = PyBytes_AsString($input);
+	} else {
+		$1 = PyBytes_AsString(PyUnicode_AsEncodedString($input, "utf-8", "surrogateescape"));
+	}
+}
+#endif
 	RESULT startDecode(const char *filename, int x=0, int y=0, bool async=true);
 	RESULT getThumbnail(const char *filename, int x=0, int y=0, bool async=true);
+	RESULT openAnimation(const char *filename);
+	SWIG_VOID(int) getNextAnimationFrame(ePtr<gPixmap> &SWIG_OUTPUT);
+	int getAnimationFrameDuration();
+	void closeAnimation();
 	RESULT setPara(PyObject *val);
 	RESULT setPara(int width, int height, double aspectRatio, int as, bool useCache, int resizeType, const char *bg_str, bool auto_orientation);
 	PyObject *getInfo(const char *filename);

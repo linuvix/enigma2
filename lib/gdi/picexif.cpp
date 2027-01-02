@@ -1,6 +1,11 @@
 #include <lib/base/cfile.h>
 #include <lib/base/eerror.h>
 #include <lib/gdi/picexif.h>
+#include <vector>
+#include <stdint.h>
+#ifdef HAVE_WEBP
+#include <webp/decode.h>
+#endif
 #define PNG_SKIP_SETJMP_CHECK
 #include <png.h>
 
@@ -81,18 +86,24 @@ Cexif::Cexif()
 
 Cexif::~Cexif()
 {
+	ClearExif();
 }
 
 void Cexif::ClearExif()
 {
-	if (Data)
+	if (Data) {
 		free(Data);
-	if (m_exifinfo)
+		Data = NULL;
+	}
+	if (m_exifinfo) {
 		delete m_exifinfo;
+		m_exifinfo = NULL;
+	}
 }
 
 bool Cexif::DecodeExif(const char * filename, int Thumb, int fileType)
 {
+	ClearExif();
 	m_exifinfo = new EXIFINFO;
 	memset(m_exifinfo, 0, sizeof(EXIFINFO));
 	m_exifinfo->Thumnailstate = Thumb;
@@ -103,7 +114,14 @@ bool Cexif::DecodeExif(const char * filename, int Thumb, int fileType)
 		rc = DecodeExifJpeg(filename);
 	else if (fileType == F_PNG)
 		rc = DecodeExifPNG(filename);
+	else if (fileType == F_BMP)
+		rc = DecodeExifBMP(filename);
+	else if (fileType == F_GIF)
+		rc = DecodeExifGIF(filename);
+	else if (fileType == F_WEBP)
+		rc = DecodeExifWebP(filename);
 	else {
+		snprintf(m_szLastError, sizeof(m_szLastError), "Unsupported image file type %d", fileType);
 		eDebug("[DecodeEXIF]: unsupported filetype %d", fileType);
 		return false;
 	}
@@ -214,6 +232,104 @@ bool Cexif::DecodeExifJpeg(const char * filename)
 	return true;
 }
 
+bool Cexif::DecodeExifBMP(const char * filename)
+{
+	FILE *file = fopen(filename, "rb");
+	if (!file) {
+		snprintf(m_szLastError, sizeof(m_szLastError), "Cannot open image file");
+		return false;
+	}
+	unsigned char header[26];
+	size_t bytesRead = fread(header, 1, sizeof(header), file);
+	fclose(file);
+	if (bytesRead != sizeof(header) || header[0] != 'B' || header[1] != 'M') {
+		snprintf(m_szLastError, sizeof(m_szLastError), "Invalid BMP image");
+		return false;
+	}
+
+	uint32_t width = static_cast<uint32_t>(header[18]) |
+		(static_cast<uint32_t>(header[19]) << 8) |
+		(static_cast<uint32_t>(header[20]) << 16) |
+		(static_cast<uint32_t>(header[21]) << 24);
+	int32_t height = static_cast<int32_t>(
+		static_cast<uint32_t>(header[22]) |
+		(static_cast<uint32_t>(header[23]) << 8) |
+		(static_cast<uint32_t>(header[24]) << 16) |
+		(static_cast<uint32_t>(header[25]) << 24));
+	if (!width || !height) {
+		snprintf(m_szLastError, sizeof(m_szLastError), "Invalid BMP dimensions");
+		return false;
+	}
+	m_exifinfo->Width = static_cast<int>(width);
+	m_exifinfo->Height = static_cast<int>(height < 0 ? -static_cast<int64_t>(height) : height);
+	m_szLastError[0] = '\0';
+	return true;
+}
+
+bool Cexif::DecodeExifGIF(const char * filename)
+{
+	FILE *file = fopen(filename, "rb");
+	if (!file) {
+		snprintf(m_szLastError, sizeof(m_szLastError), "Cannot open image file");
+		return false;
+	}
+	unsigned char header[10];
+	size_t bytesRead = fread(header, 1, sizeof(header), file);
+	fclose(file);
+	if (bytesRead != sizeof(header) ||
+		(memcmp(header, "GIF87a", 6) != 0 && memcmp(header, "GIF89a", 6) != 0)) {
+		snprintf(m_szLastError, sizeof(m_szLastError), "Invalid GIF image");
+		return false;
+	}
+	m_exifinfo->Width = header[6] | (header[7] << 8);
+	m_exifinfo->Height = header[8] | (header[9] << 8);
+	m_szLastError[0] = '\0';
+	return m_exifinfo->Width > 0 && m_exifinfo->Height > 0;
+}
+
+bool Cexif::DecodeExifWebP(const char * filename)
+{
+#ifdef HAVE_WEBP
+	FILE *file = fopen(filename, "rb");
+	if (!file) {
+		snprintf(m_szLastError, sizeof(m_szLastError), "Cannot open image file");
+		return false;
+	}
+	if (fseek(file, 0, SEEK_END) != 0) {
+		fclose(file);
+		snprintf(m_szLastError, sizeof(m_szLastError), "Cannot seek image file");
+		return false;
+	}
+	long fileSize = ftell(file);
+	if (fileSize <= 0 || fseek(file, 0, SEEK_SET) != 0) {
+		fclose(file);
+		snprintf(m_szLastError, sizeof(m_szLastError), "Invalid WebP file size");
+		return false;
+	}
+
+	std::vector<uint8_t> data(static_cast<size_t>(fileSize));
+	size_t bytesRead = fread(data.data(), 1, data.size(), file);
+	fclose(file);
+	if (bytesRead != data.size()) {
+		snprintf(m_szLastError, sizeof(m_szLastError), "Could not read WebP image");
+		return false;
+	}
+
+	WebPBitstreamFeatures features;
+	if (WebPGetFeatures(data.data(), data.size(), &features) != VP8_STATUS_OK) {
+		snprintf(m_szLastError, sizeof(m_szLastError), "Invalid WebP image");
+		return false;
+	}
+	m_exifinfo->Width = features.width;
+	m_exifinfo->Height = features.height;
+	m_szLastError[0] = '\0';
+	return true;
+#else
+	snprintf(m_szLastError, sizeof(m_szLastError), "WebP support is not available");
+	return false;
+#endif
+}
+
 bool Cexif::DecodeExifPNG(const char * filename)
 {
 	png_uint_32 width, height;
@@ -244,6 +360,9 @@ bool Cexif::DecodeExifPNG(const char * filename)
 	png_init_io(png_ptr, hFile);
 	png_read_info(png_ptr, info_ptr);
 	png_get_IHDR(png_ptr, info_ptr, &width, &height, &bit_depth, &color_type, NULL, NULL, NULL);
+	// PNG dimensions come from IHDR and are present even without EXIF text chunks.
+	m_exifinfo->Width = static_cast<int>(width);
+	m_exifinfo->Height = static_cast<int>(height);
 	channels = png_get_channels(png_ptr, info_ptr);
 
 	png_byte *row = (unsigned char*) malloc(width * channels*bit_depth/8);

@@ -19,8 +19,17 @@ class Progress(VariableValue, Renderer):
 			return
 
 		range = self.source.range or 100
+		# A non-positive range cannot describe a usable progress interval.
+		if range <= 0:
+			range = 100
 		value = self.source.value
 		if value is None:
+			value = 0
+		if range > 2**31 - 1:
+			range = 2**31 - 1
+		if value > range:
+			value = range
+		if value < 0:
 			value = 0
 		(self.range, self.value) = ((0, range), value)
 

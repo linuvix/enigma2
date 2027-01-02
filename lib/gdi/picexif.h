@@ -10,7 +10,7 @@
 #define MAX_SECTIONS 20
 #define THUMBNAILTMPFILE "/tmp/.thumbcache"
 
-enum {F_PNG, F_JPEG, F_BMP, F_GIF, F_SVG};
+enum {F_PNG, F_JPEG, F_BMP, F_GIF, F_SVG, F_WEBP};
 
 typedef struct tag_ExifInfo {
 	char  Version        [5];
@@ -63,6 +63,9 @@ public:
 protected:
 	bool DecodeExifJpeg(const char * filename);
 	bool DecodeExifPNG(const char * filename);
+	bool DecodeExifBMP(const char * filename);
+	bool DecodeExifGIF(const char * filename);
+	bool DecodeExifWebP(const char * filename);
 	bool process_EXIF(unsigned char * CharBuf, unsigned int length);
 	void process_COM (const unsigned char * Data, int length);
 	void process_SOFn (const unsigned char * Data, int marker);

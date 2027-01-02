@@ -963,11 +963,13 @@ public:
 
 		evHBBTVInfo,
 
-		evVideoGammaChanged,
+        evVideoGammaChanged,
 
-		evFccFailed,
+        evFccFailed,
 
-		evUser = 0x100
+        evUpdateIDv3Cover,
+
+        evUser = 0x100
 	};
 };
 

@@ -14,7 +14,7 @@ class MessageBox(Screen):
 	TYPE_ERROR = 3
 	TYPE_MESSAGE = 4
 
-	def __init__(self, session, text, type=TYPE_YESNO, timeout=-1, close_on_any_key=False, default=True, enable_input=True, msgBoxID=None, picon=None, simple=False, list=[], timeout_default=None, title=None):
+	def __init__(self, session, text, type=TYPE_YESNO, timeout=-1, close_on_any_key=False, default=True, enable_input=True, msgBoxID=None, picon=None, simple=False, list=[], timeout_default=None, title=None, show_timeout=True):
 		self.type = type
 		Screen.__init__(self, session)
 		self.skinName = ["MessageBox"]
@@ -32,6 +32,7 @@ class MessageBox(Screen):
 		self.text = text
 		self.close_on_any_key = close_on_any_key
 		self.timeout_default = timeout_default
+		self.show_timeout = show_timeout
 
 		self["ErrorPixmap"] = Pixmap()
 		self["QuestionPixmap"] = Pixmap()
@@ -117,7 +118,8 @@ class MessageBox(Screen):
 			self.timeout -= 1
 			if self.origTitle is None:
 				self.origTitle = self.instance.getTitle()
-			self.setTitle(self.origTitle + " (" + str(self.timeout) + ")", showPath=False)
+			if self.show_timeout:
+				self.setTitle(self.origTitle + " (" + str(self.timeout) + ")", showPath=False)
 			if self.timeout == 0:
 				self.timer.stop()
 				self.timerRunning = False

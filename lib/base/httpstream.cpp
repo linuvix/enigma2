@@ -1,4 +1,45 @@
 #include <cstdio>
+#include <cerrno>
+#include <string>
+#include <vector>
+
+static std::string resolveStreamUrl(const std::string &base, const std::string &location)
+{
+	std::string target = location;
+	while (!target.empty() && (target[0] == ' ' || target[0] == '\t')) target.erase(0, 1);
+	while (!target.empty() && (target[target.size() - 1] == ' ' || target[target.size() - 1] == '\t' || target[target.size() - 1] == '\r' || target[target.size() - 1] == '\n')) target.erase(target.size() - 1);
+	if (target.empty() || target.compare(0, 7, "http://") == 0 || target.compare(0, 8, "https://") == 0) return target;
+	size_t schemeEnd = base.find("://");
+	if (schemeEnd == std::string::npos) return target;
+	if (target.compare(0, 2, "//") == 0) return base.substr(0, schemeEnd + 1) + target;
+	size_t authorityEnd = base.find('/', schemeEnd + 3);
+	std::string authority = authorityEnd == std::string::npos ? base : base.substr(0, authorityEnd);
+	std::string basePath = authorityEnd == std::string::npos ? "/" : base.substr(authorityEnd);
+	size_t suffixPos = basePath.find_first_of("?#");
+	if (suffixPos != std::string::npos) basePath.erase(suffixPos);
+	if (target[0] == '/') return authority + target;
+	if (target[0] == '?' || target[0] == '#') return authority + basePath + target;
+	size_t targetSuffix = target.find_first_of("?#");
+	std::string suffix = targetSuffix == std::string::npos ? "" : target.substr(targetSuffix);
+	if (targetSuffix != std::string::npos) target.erase(targetSuffix);
+	size_t slash = basePath.rfind('/');
+	std::string combined = (slash == std::string::npos ? "/" : basePath.substr(0, slash + 1)) + target;
+	std::vector<std::string> segments;
+	size_t pos = 0;
+	while (pos < combined.size()) {
+		while (pos < combined.size() && combined[pos] == '/') ++pos;
+		size_t end = combined.find('/', pos);
+		if (end == std::string::npos) end = combined.size();
+		std::string segment = combined.substr(pos, end - pos);
+		if (segment == "..") { if (!segments.empty()) segments.pop_back(); }
+		else if (!segment.empty() && segment != ".") segments.push_back(segment);
+		pos = end;
+	}
+	std::string resolved = authority + "/";
+	for (size_t i = 0; i < segments.size(); ++i) { if (i) resolved += "/"; resolved += segments[i]; }
+	if (!combined.empty() && combined[combined.size() - 1] == '/' && resolved[resolved.size() - 1] != '/') resolved += "/";
+	return resolved + suffix;
+}
 
 #include <lib/base/httpstream.h>
 #include <lib/base/eerror.h>
@@ -44,13 +85,18 @@ int eHttpStream::openUrl(const std::string &url, std::string &newurl)
 	int result;
 	char proto[100];
 	int statuscode = 0;
+	int errorCode = -1;
 	char statusmsg[100];
 	bool playlist = false;
 	bool contenttypeparsed = false;
 
 	close();
+	/* A new response starts with fresh transfer and TS packet state. */
+	isChunked = false;
+	currentChunkSize = 0;
+	partialPktSz = 0;
 
-	std::string user_agent = "Enigma2 HbbTV/1.1.1 (+PVR+RTSP+DL;OpenPLi;;;)";
+	std::string user_agent = "HbbTV/1.1.1 (+PVR+RTSP+DL; Sonic; TV44; 1.32.455; 2.002) Bee/3.5";
 	std::string extra_headers = "";
 	size_t pos = uri.find('#');
 	if (pos != std::string::npos)
@@ -156,7 +202,8 @@ int eHttpStream::openUrl(const std::string &url, std::string &newurl)
 	request.append("Connection: close\r\n");
 	request.append("\r\n");
 
-	writeAll(streamSocket, request.c_str(), request.length());
+	if (writeAll(streamSocket, request.c_str(), request.length()) < 0)
+		goto error;
 
 	linebuf = (char*)malloc(buflen);
 
@@ -165,8 +212,11 @@ int eHttpStream::openUrl(const std::string &url, std::string &newurl)
 		goto error;
 
 	result = sscanf(linebuf, "%99s %d %99s", proto, &statuscode, statusmsg);
-	if (result != 3 || (statuscode != 200 && statuscode != 206 && statuscode != 302))
+	if (result != 3 || (statuscode != 200 && statuscode != 206 && statuscode != 301 && statuscode != 302 && statuscode != 303 && statuscode != 307 && statuscode != 308))
 	{
+		/* Do not retry permanent client errors. */
+		if (result == 3 && statuscode >= 400 && statuscode < 500 && statuscode != 408 && statuscode != 429)
+			errorCode = -2;
 		eDebug("[eHttpStream] %s: wrong http response code: %d", __func__, statuscode);
 		goto error;
 	}
@@ -200,7 +250,7 @@ int eHttpStream::openUrl(const std::string &url, std::string &newurl)
 		if (((statuscode == 301) || (statuscode == 302) || (statuscode == 303) || (statuscode == 307) || (statuscode == 308)) &&
 				strncasecmp(linebuf, "location: ", 10) == 0)
 		{
-			newurl = &linebuf[10];
+			newurl = resolveStreamUrl(url, std::string(&linebuf[10]));
 			if (!extra_headers.empty())
 				newurl.append("#").append(extra_headers);
 			eDebug("[eHttpStream] %s: redirecting to: %s", __func__, newurl.c_str());
@@ -223,7 +273,7 @@ error:
 	eDebug("[eHttpStream] %s failed", __func__);
 	free(linebuf);
 	close();
-	return -1;
+	return errorCode;
 }
 
 int eHttpStream::open(const char *url)
@@ -248,16 +298,27 @@ void eHttpStream::thread()
 	currenturl = streamUrl;
 	for (unsigned int i = 0; i < 5; i++)
 	{
-		if (openUrl(currenturl, newurl) < 0)
+		int ret = -1;
+		/* Retry transient connection failures before giving up. */
+		for (int retry = 0; retry < 4; retry++)
 		{
-			/* connection failed */
+			ret = openUrl(currenturl, newurl);
+			if (ret >= 0 || ret == -2)
+				break;
+			if (retry < 3)
+			{
+				eDebug("[eHttpStream] connect failed, retry %d", retry + 1);
+				usleep(1000000);
+			}
+		}
+		if (ret < 0)
+		{
 			eDebug("[eHttpStream] Thread end NO connection");
 			connectionStatus = FAILED;
 			return;
 		}
 		if (newurl == "")
 		{
-			/* we have a valid stream connection */
 			eDebug("[eHttpStream] Thread end connection");
 			connectionStatus = CONNECTED;
 			return;
@@ -267,12 +328,10 @@ void eHttpStream::thread()
 		currenturl = newurl;
 		newurl = "";
 	}
-	/* too many redirect / playlist levels */
-	eDebug("[eHttpStream] hread end NO connection");
+	eDebug("[eHttpStream] thread end NO connection");
 	connectionStatus = FAILED;
 	return;
 }
-
 int eHttpStream::close()
 {
 	int retval = -1;
@@ -295,6 +354,8 @@ ssize_t eHttpStream::syncNextRead(void *buf, ssize_t length)
 		// the current read is not aligned
 		// get the head position of the last packet
 		// so we'll try to align the next read
+		/* Scan only bytes inside the buffer; e initially points one past it. */
+		e--;
 		while (e != b && *e != 0x47) e--;
 	}
 	else
@@ -350,7 +411,16 @@ ssize_t eHttpStream::httpChunkedRead(void *buf, size_t count)
 				} while (!*tmpBuf && ret > 0); /* skip CR LF from last chunk */
 				if (ret == 0)
 					break;
-				currentChunkSize = strtol(tmpBuf, NULL, 16);
+				/* Reject malformed or negative chunk lengths before converting to size_t. */
+				errno = 0;
+				char *endptr = NULL;
+				long chunkSize = strtol(tmpBuf, &endptr, 16);
+				if (endptr == tmpBuf || errno == ERANGE || chunkSize < 0)
+					return -1;
+				while (*endptr == ' ' || *endptr == '\t') ++endptr;
+				if (*endptr && *endptr != ';')
+					return -1;
+				currentChunkSize = (size_t)chunkSize;
 				if (currentChunkSize == 0) return -1;
 			}
 

@@ -155,7 +155,7 @@ shapecount (unsigned long s)
 	if ((s >= 0x0621) && (s <= 0x06D3))
 		{
 			l = 0;
-			r = sizeof (chartable) / sizeof (shapestruct);
+			r = (sizeof (chartable) / sizeof (shapestruct)) - 1;
 			while (l <= r)
 				{
 					m = (l + r) / 2;
@@ -188,7 +188,7 @@ charshape (unsigned long s, int which)
 	if ((s >= 0x0621) && (s <= 0x06D3))
 		{
 			l = 0;
-			r = sizeof (chartable) / sizeof (shapestruct);
+			r = (sizeof (chartable) / sizeof (shapestruct)) - 1;
 			while (l <= r)
 				{
 					m = (l + r) / 2;

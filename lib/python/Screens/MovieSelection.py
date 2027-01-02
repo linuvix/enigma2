@@ -442,7 +442,7 @@ class SelectionEventInfo:
 		info = serviceref and eServiceCenter.getInstance().info(serviceref)
 		if info:
 			timeCreate =  strftime("%A %d %b %Y", localtime(info.getInfo(serviceref, iServiceInformation.sTimeCreate)))
-			duration = "%d min" % (info.getLength(serviceref) / 60) 
+			duration = "%d min" % (info.getLength(serviceref) / 60)
 			filesize = "%d MB" % (info.getInfoObject(serviceref, iServiceInformation.sFileSize) / (1024*1024))
 			moviedetails = "%s  •  %s  •  %s" % (timeCreate, duration, filesize)
 			self["moviedetails"].setText(moviedetails)
@@ -1352,7 +1352,7 @@ class MovieSelection(Screen, HelpableScreen, SelectionEventInfo, InfoBarBase, Pr
 	def setCurrentRef(self, path):
 		self.current_ref = eServiceReference("2:0:1:0:0:0:0:0:0:0:" + path.replace(':', '%3a'))
 		# Magic: this sets extra things to show
-		self.current_ref.setName('16384:jpg 16384:jpeg 16384:png 16384:gif 16384:bmp 16384:svg')
+		self.current_ref.setName('16384:jpg 16384:jpeg 16384:jpe 16384:png 16384:gif 16384:bmp 16384:svg 16384:webp')
 
 	def reloadList(self, sel=None, home=False):
 		self.reload_sel = sel
@@ -1380,7 +1380,7 @@ class MovieSelection(Screen, HelpableScreen, SelectionEventInfo, InfoBarBase, Pr
 		if self.selected_tags:
 			title += " - " + ','.join(self.selected_tags)
 		self.setTitle(title)
-		
+
 		self.displayMovieOffStatus()
 		self.displaySortStatus()
 		if not (self.reload_sel and self["list"].moveTo(self.reload_sel)):

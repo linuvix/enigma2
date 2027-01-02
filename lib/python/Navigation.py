@@ -8,6 +8,7 @@ from Tools.StbHardware import getFPWasTimerWakeup
 from Tools.Alternatives import ResolveCiAlternative
 from Tools.Notifications import AddNotification
 from time import time
+import traceback
 import RecordTimer
 import Screens.Standby
 import NavigationInstance
@@ -92,8 +93,14 @@ class Navigation:
 		return self.__prevWakeupTime
 
 	def dispatchEvent(self, i):
-		for x in self.event:
-			x(i)
+		# A third-party event listener must not prevent Enigma2 from dispatching
+		# the event to other listeners or completing its own state cleanup.
+		for x in tuple(self.event):
+			try:
+				x(i)
+			except Exception:
+				print("[Navigation] Exception in service event callback:")
+				traceback.print_exc()
 		if i == iPlayableService.evEnd:
 			if not self.skipServiceReferenceReset:
 				self.currentlyPlayingServiceReference = None
@@ -103,8 +110,12 @@ class Navigation:
 
 	def dispatchRecordEvent(self, rec_service, event):
 #		print "[Navigation] record_event", rec_service, event
-		for x in self.record_event:
-			x(rec_service, event)
+		for x in tuple(self.record_event):
+			try:
+				x(rec_service, event)
+			except Exception:
+				print("[Navigation] Exception in record event callback:")
+				traceback.print_exc()
 
 	def restartService(self):
 		self.playService(self.currentlyPlayingServiceOrGroup, forceRestart=True)
@@ -208,12 +219,27 @@ class Navigation:
 					self.pnav.stopService()
 
 				playref_str_orig = playref.toString()
-				for f in Navigation.playServiceExtensions:
-					ret = f(self, playref, event, InfoBarInstance)
+				for f in tuple(Navigation.playServiceExtensions):
+					try:
+						ret = f(self, playref, event, InfoBarInstance)
+					except Exception:
+						print("[Navigation] Exception in play service extension:")
+						traceback.print_exc()
+						continue
 					if isinstance(ret, (ServiceReference, eServiceReference)):
 						playref = ret
+						is_async_play = False
 					else:
-						playref, is_async_play = ret
+						try:
+							newref, async_play = ret
+							if not isinstance(newref, (ServiceReference, eServiceReference)):
+								raise TypeError("play service extension returned an invalid service reference")
+							reply_async = bool(async_play)
+						except (TypeError, ValueError):
+							print("[Navigation] Invalid result from play service extension %r; ignoring it." % (f,))
+							continue
+						playref = newref
+						is_async_play = reply_async
 					if is_async_play or playref.toString() != playref_str_orig:
 						break
 
@@ -300,8 +326,12 @@ class Navigation:
 			if ref.flags & eServiceReference.isGroup:
 				ref = getBestPlayableServiceReference(ref, eServiceReference(), simulate)
 			ref = streamrelay.streamrelayChecker(ref)[0]
-			for f in Navigation.recordServiceExtensions:
-				ref = f(self, ref)
+			for f in tuple(Navigation.recordServiceExtensions):
+				try:
+					ref = f(self, ref)
+				except Exception:
+					print("[Navigation] Exception in record service extension:")
+					traceback.print_exc()
 			service = ref and self.pnav and self.pnav.recordService(ref, simulate)
 			if service is None:
 				print("[Navigation] record returned non-zero")

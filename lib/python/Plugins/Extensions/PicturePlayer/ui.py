@@ -1,3 +1,5 @@
+import os
+
 from enigma import ePicLoad, eTimer, getDesktop, gMainDC, eSize
 
 from Screens.Screen import Screen
@@ -71,7 +73,7 @@ class picshow(Screen):
 		if not pathExists(currDir):
 			currDir = "/"
 
-		self.filelist = FileList(currDir, matchingPattern="(?i)^.*\.(jpeg|jpg|jpe|png|bmp|gif|svg)")
+		self.filelist = FileList(currDir, matchingPattern=r"(?i)^.*\.(jpeg|jpg|jpe|png|bmp|gif|svg|webp)")
 		self["filelist"] = self.filelist
 		self["filelist"].onSelectionChanged.append(self.selectionChanged)
 
@@ -442,21 +444,26 @@ class Pic_Full_View(Screen):
 		self.filelist = []
 		self.lastindex = index
 		self.currPic = []
+		self.displayed_filename = ""
+		self.decode_index = index
+		self.decode_filename = ""
 		self.shownow = True
 		self.dirlistcount = 0
 
 		for x in filelist:
-			if len(filelist[0]) == 3: #orig. filelist
-				if x[0][1] == False:
-					self.filelist.append(path + x[0][0])
-				else:
+			# FileList entries can have different lengths depending on whether
+			# an icon is available (WebP currently has no FileList icon).
+			# Scan-list entries use the same leading (path, isDir) structure,
+			# while thumbnail entries use T_FULL.
+			if isinstance(x[0], tuple) and len(x[0]) >= 2:
+				filename, is_dir = x[0][0], x[0][1]
+				if is_dir:
 					self.dirlistcount += 1
-			elif len(filelist[0]) == 2: #scanlist
-				if x[0][1] == False:
-					self.filelist.append(x[0][0])
-				else:
-					self.dirlistcount += 1
-			else: # thumbnaillist
+				elif filename:
+					if not os.path.isabs(filename):
+						filename = os.path.join(path, filename)
+					self.filelist.append(filename)
+			else: # thumbnail list
 				self.filelist.append(x[T_FULL])
 
 		self.maxentry = len(self.filelist) - 1
@@ -469,6 +476,11 @@ class Pic_Full_View(Screen):
 
 		self.slideTimer = eTimer()
 		self.slideTimer.callback.append(self.slidePic)
+		self.animTimer = eTimer()
+		self.animTimer.callback.append(self.nextAnimatedFrame)
+		self.animating = False
+		self.animatedPicture = False
+		self.pendingAnimated = False
 
 		self.oldref = None
 		if self.maxentry >= 0:
@@ -497,6 +509,7 @@ class Pic_Full_View(Screen):
 			else:
 				self["file"].setText("")
 			self.lastindex = self.currPic[1]
+			self.displayed_filename = self.currPic[3]
 			self["pic"].instance.setPixmap(self.currPic[2].__deref__())
 			self.currPic = []
 
@@ -507,20 +520,69 @@ class Pic_Full_View(Screen):
 		self["point"].hide()
 		ptr = self.picload.getData()
 		if ptr is not None:
-			text = ""
-			try:
-				text = picInfo.split('\n', 1)
-				text = "(" + str(self.index + 1) + "/" + str(self.maxentry + 1) + ") " + text[0].split('/')[-1]
-			except:
-				pass
-			self.currPic = []
-			self.currPic.append(text)
-			self.currPic.append(self.index)
-			self.currPic.append(ptr)
+			# Use the filename captured when this decode was requested.
+			# The asynchronous callback's picInfo can be stale if navigation
+			# has moved on while the decoder is completing.
+			decoded_index = self.decode_index
+			decoded_filename = self.decode_filename
+			if not decoded_filename or decoded_index < 0 or decoded_index > self.maxentry:
+				decoded_index = self.index
+				decoded_filename = self.filelist[decoded_index]
+			text = "(%d/%d) %s" % (decoded_index + 1, self.maxentry + 1, os.path.basename(decoded_filename))
+			self.currPic = [text, decoded_index, ptr, decoded_filename]
 			self.ShowPicture()
 
+	def stopAnimation(self):
+		self.animTimer.stop()
+		self.animating = False
+		self.animatedPicture = False
+		self.pendingAnimated = False
+		self.picload.closeAnimation()
+
+	def startPendingAnimation(self):
+		if not self.pendingAnimated:
+			return
+		self.pendingAnimated = False
+		self.animating = True
+		filename = self.filelist[self.index]
+		self.displayed_filename = filename
+		if config.pic.infoline.value:
+			self["file"].setText("(%d/%d) %s" % (self.index + 1, self.maxentry + 1, filename.split("/")[-1]))
+		else:
+			self["file"].setText("")
+		self["point"].hide()
+		self.nextAnimatedFrame()
+
+	def nextAnimatedFrame(self):
+		if not self.animating:
+			return
+		ptr = self.picload.getNextAnimationFrame()
+		if ptr is None:
+			self.animTimer.stop()
+			self.animating = False
+			self.picload.closeAnimation()
+			return
+		self["pic"].instance.setPixmap(ptr.__deref__())
+		self.displayed_filename = self.filelist[self.index]
+		self.lastindex = self.index
+		self["point"].hide()
+		self.animTimer.start(max(20, self.picload.getAnimationFrameDuration()), True)
+
 	def start_decode(self):
-		self.picload.startDecode(self.filelist[self.index])
+		self.stopAnimation()
+		filename = self.filelist[self.index]
+		self.decode_index = self.index
+		self.decode_filename = filename
+		if filename.lower().endswith(".webp"):
+			frames = self.picload.openAnimation(filename)
+			if frames > 1:
+				self.animatedPicture = True
+				self.lastindex = self.index
+				self.pendingAnimated = True
+				if self.shownow:
+					self.startPendingAnimation()
+				return
+		self.picload.startDecode(filename)
 		self["point"].show()
 
 	def next(self):
@@ -537,6 +599,15 @@ class Pic_Full_View(Screen):
 		print("slide to next Picture index=" + str(self.lastindex))
 		if config.pic.loop.value == False and self.lastindex == self.maxentry:
 			self.PlayPause()
+			return
+		if self.pendingAnimated:
+			self.startPendingAnimation()
+			return
+		if self.animatedPicture:
+			self.index = self.lastindex
+			self.next()
+			self.start_decode()
+			return
 		self.shownow = True
 		self.ShowPicture()
 
@@ -553,22 +624,34 @@ class Pic_Full_View(Screen):
 		self.currPic = []
 		self.index = self.lastindex
 		self.prev()
-		self.start_decode()
 		self.shownow = True
+		self.start_decode()
 
 	def nextPic(self):
+		if self.pendingAnimated:
+			self.startPendingAnimation()
+			return
+		if self.animatedPicture:
+			self.index = self.lastindex
+			self.next()
+			self.start_decode()
+			return
 		self.shownow = True
 		self.ShowPicture()
 
 	def StartExif(self):
 		if self.maxentry < 0:
 			return
-		self.session.open(Pic_Exif, self.picload.getInfo(self.filelist[self.lastindex]))
+		filename = self.displayed_filename
+		if not filename:
+			filename = self.filelist[self.lastindex]
+		self.session.open(Pic_Exif, self.picload.getInfo(filename))
 
 	def KeyMenu(self):
 		self.session.openWithCallback(self.setConf, Pic_Setup)
 
 	def Exit(self):
+		self.stopAnimation()
 		del self.picload
 
 		if config.usage.pic_resolution.value and (self.size_w, self.size_h) != eval(config.usage.pic_resolution.value):

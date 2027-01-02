@@ -218,11 +218,16 @@ class PictureInPicture(Screen):
 				mp3pip = BoxInfo.getItem("PiPServiceMP3") and eServiceCenter.getInstance().play(ref)
 				if mp3pip and not mp3pip.setTarget(1, True):
 					self.session.nav.pnav.setPiPService(ref)
-					self.pipservice = mp3pip
-					self.pipservice.start()
-					self.currentService = service
-					self.currentServiceReference = orig_ref
-					return 1
+					if mp3pip.start() == 0:
+						self.pipservice = mp3pip
+						self.currentService = service
+						self.currentServiceReference = orig_ref
+						self.CurrentIsStreamRelay = None
+						return 1
+					# A sink can pass setTarget() but still fail during pipeline start.
+					# Release it and continue through the normal DVB PiP fallback.
+					mp3pip.stop()
+					self.session.nav.pnav.clearPiPService()
 				mp3pip = None
 				ref = eServiceReference("1" + ref.toString()[4:])
 			self.session.nav.pnav.setPiPService(ref)
